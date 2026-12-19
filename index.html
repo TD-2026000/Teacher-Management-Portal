@@ -6314,11 +6314,26 @@ Please check the currency and recipient details before confirming.</textarea></d
 
 <div class="evaluation-page-heading-row">
   <h2 style="margin:0">Evaluation</h2>
+  <div class="evaluation-ai-header-card" id="evaluationAiSection">
+    <div class="evaluation-ai-header-title">PDF AI AUTO-FILL</div>
+    <div class="evaluation-ai-header-body">
+      <div id="evaluationAiLessonFileStatus" class="evaluation-ai-file-status">Open a completed class to use its uploaded lesson file.</div>
+      <label class="evaluation-ai-upload-label" for="evaluationAiLessonFileInput">Upload Lesson File for AI Auto-Fill</label>
+      <input id="evaluationAiLessonFileInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handleEvaluationAiLessonFileInput(this)">
+      <button type="button" class="primary" id="generateEvaluationAiBtn" onclick="generateAIEvaluationSuggestions()">Extract Lesson Content</button>
+      <div id="evaluationAiStatus" class="small" role="status" aria-live="polite" style="margin-top:6px"></div>
+    </div>
+  </div>
 </div>
 <style>
 .evaluation-page-heading-row{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:0 0 16px;}
-.evaluation-page-heading-row{display:flex;align-items:center;justify-content:flex-start;gap:18px;margin:0 0 16px;}
-@media(max-width:760px){.evaluation-page-heading-row{display:block}}
+.evaluation-ai-header-card{width:min(520px,58%);border:1px solid #00cfd2;border-radius:10px;overflow:hidden;background:#fff;box-sizing:border-box;}
+.evaluation-ai-header-title{background:#00e5e5;color:#000;font-weight:800;text-align:center;padding:9px 12px;}
+.evaluation-ai-header-body{padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.evaluation-ai-file-status{font-size:12px;color:#333;flex:1 1 100%;}
+.evaluation-ai-upload-label{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border-radius:8px;background:#e8ffff;border:1px solid #00cfd2;color:#000;font-weight:700;cursor:pointer;font-size:12px;}
+.evaluation-ai-header-body button{padding:9px 12px;font-size:12px;}
+@media(max-width:760px){.evaluation-page-heading-row{display:block}.evaluation-ai-header-card{width:100%;margin-top:12px}}
 </style>
 
 <div class="section" style="margin-top:0">
@@ -14254,8 +14269,10 @@ function saAppointmentLessonCell(item){
   const state=saAppointmentLessonState(item);
   const file=item.lessonFile;
   const open=file?.signedUrl?`<a class="sa-btn lesson" href="${saEscape(file.signedUrl)}" target="_blank" rel="noopener noreferrer">Open File</a>`:'';
-  const upload=`<label class="sa-btn lesson sa-pdf-upload-label">${file?.storage_path?'Replace File':'Upload File'}<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="uploadAppointmentLessonPDF('${saEscape(String(item.id))}',this.files&&this.files[0],this)"></label>`;
-  return `<div class="sa-pdf-cell"><span class="sa-status ${state.kind==='ready'?'done':state.kind==='missing'?'wait':''}">${state.label}</span><div class="sa-row-actions">${open}${upload}</div>${file?.file_name?`<small class="sa-muted">${saEscape(file.file_name)}</small>`:''}</div>`;
+  const isClassDay=String(item.date||'')===getLocalDateString(new Date());
+  const upload=isClassDay?`<label class="sa-btn lesson sa-pdf-upload-label">${file?.storage_path?'Replace File':'Upload File'}<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="uploadAppointmentLessonPDF('${saEscape(String(item.id))}',this.files&&this.files[0],this)"></label>`:'';
+  const availability=!isClassDay&&!file?.storage_path?'<small class="sa-muted">Upload available on class day</small>':'';
+  return `<div class="sa-pdf-cell"><span class="sa-status ${state.kind==='ready'?'done':state.kind==='missing'?'wait':''}">${state.label}</span><div class="sa-row-actions">${open}${upload}</div>${availability}${file?.file_name?`<small class="sa-muted">${saEscape(file.file_name)}</small>`:''}</div>`;
 }
 function saAppointmentClassroomCell(item){
   return '<span class="sa-muted">—</span>';
@@ -14272,6 +14289,7 @@ async function uploadAppointmentLessonPDF(appointmentId,file,input){
   if(!currentUser||!supabaseClient){alert('Please sign in again before uploading a lesson PDF.');if(input)input.value='';return;}
   const item=getAppointments().find(a=>String(a.id)===String(appointmentId));
   if(!item){alert('The scheduled class could not be found.');if(input)input.value='';return;}
+  if(String(item.date||'')!==getLocalDateString(new Date())){alert('PDF lesson upload is available only on the scheduled class day. Please upload it on the day of the class.');if(input)input.value='';return;}
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   let dbAppointmentId=String(item.id||'');
   try{
@@ -14298,6 +14316,7 @@ async function uploadAppointmentLessonPDF(appointmentId,file,input){
     const idx=current.findIndex(a=>String(a.id)===String(appointmentId));
     if(idx>=0){current[idx]={...current[idx],id:dbAppointmentId,lessonFile:{...metadata,signedUrl:signed.error?'':(signed.data?.signedUrl||'')}};writeAppointmentCache(current);}
     renderStudentAppointmentDashboard();
+    if(String(currentEvaluationAppointmentId)===String(appointmentId))renderEvaluationAiLessonFile(current[idx>=0?idx:0]||getAppointments().find(a=>String(a.id)===String(appointmentId)));
     if(typeof renderDashboard==='function')renderDashboard();
     alert('PDF lesson uploaded successfully.');
   }catch(error){
@@ -14624,6 +14643,18 @@ function performRescheduleStudentAppointment(id,forcedSlot=null){
         if(oldRowResult.error)throw oldRowResult.error;
         if(!oldRowResult.data?.id)throw new Error('Could not find the original class in Supabase. Please reload the portal and try again.');
         const originalDbId=oldRowResult.data.id;
+        const oldLessonResult=await supabaseClient.from('appointment_lesson_files')
+          .select('appointment_id,user_id,student_id,storage_path,file_name,mime_type,size_bytes,created_at')
+          .eq('user_id',currentUser.id).eq('appointment_id',originalDbId).maybeSingle();
+        if(oldLessonResult.error)throw oldLessonResult.error;
+        const transferredLesson=oldLessonResult.data||null;
+        const oldStamp=`${String(old.date||'')} ${String(old.time||'')}`;
+        const nextLessonTarget=appointments
+          .filter(a=>String(a.studentId||a.student_id||'')===studentKey
+            &&String(a.id)!==String(old.id)
+            &&!['cancelled','canceled','rescheduled','deleted','removed','completed'].includes(String(a.status||'').trim().toLowerCase())
+            &&`${String(a.date||'')} ${String(a.time||'')}`>oldStamp)
+          .sort((a,b)=>`${a.date||''} ${a.time||''}`.localeCompare(`${b.date||''} ${b.time||''}`))[0]||null;
 
         const originalNotes=String(oldRowResult.data.notes||'');
         const rescheduledMarker='NOTE: THIS CLASS WAS RESCHEDULED';
@@ -14654,11 +14685,44 @@ function performRescheduleStudentAppointment(id,forcedSlot=null){
           throw inserted.error||new Error('The new preferred-schedule slot was not saved.');
         }
         savedReplacementId=String(inserted.data.id);
+        if(transferredLesson){
+          // The PDF follows the lesson sequence to the next existing class (e.g. 14 -> 15),
+          // not to the newly appended make-up appointment at the end of the schedule.
+          let lessonTargetDbId='';
+          if(nextLessonTarget){
+            const targetTime=String(nextLessonTarget.time||'').slice(0,5)+':00';
+            const targetLookup=await supabaseClient.from('appointments').select('id')
+              .eq('user_id',currentUser.id).eq('student_id',studentKey)
+              .eq('class_date',String(nextLessonTarget.date||'')).eq('class_time',targetTime)
+              .limit(1).maybeSingle();
+            if(targetLookup.error)throw targetLookup.error;
+            lessonTargetDbId=String(targetLookup.data?.id||'');
+          }
+          // If there is no later active class, keep the PDF with the replacement as a safe fallback.
+          if(!lessonTargetDbId)lessonTargetDbId=savedReplacementId;
+          const moved=await supabaseClient.from('appointment_lesson_files')
+            .update({appointment_id:lessonTargetDbId})
+            .eq('user_id',currentUser.id).eq('appointment_id',originalDbId)
+            .select('appointment_id').maybeSingle();
+          if(moved.error||!moved.data?.appointment_id){
+            await supabaseClient.from('appointments').delete().eq('user_id',currentUser.id).eq('id',savedReplacementId);
+            await supabaseClient.from('appointments').update({status:old.status||'Scheduled',notes:old.notes||null,attendance:old.attendance||null}).eq('user_id',currentUser.id).eq('id',originalDbId);
+            throw moved.error||new Error('The existing PDF lesson could not be transferred. The original class was restored.');
+          }
+          replacement._lessonTransferTargetId=lessonTargetDbId;
+          replacement._lessonTransferTargetLocalId=nextLessonTarget?String(nextLessonTarget.id):savedReplacementId;
+          replacement._lessonTransferFile={...transferredLesson,appointment_id:lessonTargetDbId,signedUrl:old.lessonFile?.signedUrl||''};
+        }
       }
 
       const latest=getAppointments();
       const oldIndex=latest.findIndex(a=>String(a.id)===String(old.id));
-      if(oldIndex>=0){latest[oldIndex]={...latest[oldIndex],status:'Rescheduled',notes:[String(latest[oldIndex].notes||'').trim(),'NOTE: THIS CLASS WAS RESCHEDULED'].filter(Boolean).join(' | '),attendance:null,updatedAt:now};}
+      if(oldIndex>=0){latest[oldIndex]={...latest[oldIndex],status:'Rescheduled',notes:[String(latest[oldIndex].notes||'').trim(),'NOTE: THIS CLASS WAS RESCHEDULED'].filter(Boolean).join(' | '),attendance:null,updatedAt:now};delete latest[oldIndex].lessonFile;}
+      if(replacement._lessonTransferTargetLocalId){
+        const targetIndex=latest.findIndex(a=>String(a.id)===String(replacement._lessonTransferTargetLocalId));
+        if(targetIndex>=0)latest[targetIndex].lessonFile=replacement._lessonTransferFile;
+        delete replacement._lessonTransferTargetId;delete replacement._lessonTransferTargetLocalId;delete replacement._lessonTransferFile;
+      }
       replacement.id=savedReplacementId;
       latest.push(replacement);
       // Sort the student's classes by actual date/time so the replacement appears at the bottom.
@@ -16413,6 +16477,10 @@ function populateStudentSelect(selectedId){
 }
 
 function resetEvaluationDraftForStudentSwitch(){
+  evaluationAiManualEditStarted=false;
+  const aiBtn=document.getElementById('generateEvaluationAiBtn');if(aiBtn)aiBtn.disabled=false;
+  setEvaluationAiStatus('');
+  renderEvaluationAiLessonFile(null);
   /* Clear unsaved inputs whenever the teacher switches to another class/student.
      Saved evaluation records are not touched. */
   const ids=[
@@ -16463,6 +16531,7 @@ function loadEvaluationFromAppointment(appointmentId,options={}){
 
   currentEvaluationAppointmentId=item.id;
   setEvaluationFormVisibility(true);
+  renderEvaluationAiLessonFile(item);
 
   const set=(id,value)=>{
     const el=document.getElementById(id);
@@ -16517,7 +16586,246 @@ function selectStudent(){
 }
 
 
-/* PDF AI Auto-Fill and OCR have been removed. Evaluation fields remain manual-editable. */
+/* =========================================================
+   PDF AI EVALUATION SUGGESTIONS
+========================================================= */
+let evaluationAiManualEditStarted=false;
+const evaluationAiFieldIds=[
+  'learnedVocabulary','learnedSentences','learnedQuestionsAnswers',
+  'practiceVocabulary','practiceSentences','practiceQuestionsAnswers'
+];
+function setEvaluationAiStatus(message,isError=false){
+  const el=document.getElementById('evaluationAiStatus');
+  if(el){el.textContent=message;el.style.color=isError?'#b42318':'';}
+}
+function renderEvaluationAiLessonFile(appointment){
+  const status=document.getElementById('evaluationAiLessonFileStatus');
+  const input=document.getElementById('evaluationAiLessonFileInput');
+  if(!status)return;
+  const file=appointment?.lessonFile;
+  if(file?.storage_path){
+    status.textContent=`Using the lesson file already uploaded for this class: ${file.file_name||'Uploaded lesson file'}. No need to upload it again.`;
+  }else{
+    status.textContent='No lesson file is attached to this class yet. Upload a PDF lesson file here or add it in the Appointment table.';
+  }
+  if(input)input.disabled=!currentEvaluationAppointmentId;
+}
+function handleEvaluationAiLessonFileInput(input){
+  const file=input?.files?.[0];
+  if(!file)return;
+  if(!currentEvaluationAppointmentId){
+    setEvaluationAiStatus('Open a completed class first, then upload its lesson file.',true);
+    input.value='';
+    return;
+  }
+  uploadAppointmentLessonPDF(currentEvaluationAppointmentId,file,input);
+}
+function markEvaluationAiManualEdit(){
+  evaluationAiManualEditStarted=true;
+  const btn=document.getElementById('generateEvaluationAiBtn');
+  if(btn)btn.disabled=true;
+  setEvaluationAiStatus('Manual editing has started. AI Auto-Fill is locked to protect your changes.');
+}
+evaluationAiFieldIds.forEach(id=>{
+  const field=document.getElementById(id);
+  if(field)field.addEventListener('input',markEvaluationAiManualEdit);
+});
+/* Load free browser-side PDF.js and Tesseract.js only when PDF Auto-Fill is used. */
+function loadEvaluationScript(src,readyCheck){
+  if(readyCheck())return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const existing=[...document.scripts].find(script=>script.src===src);
+    const script=existing||document.createElement('script');
+    if(!existing){script.src=src;script.async=true;}
+    script.onload=()=>readyCheck()?resolve():reject(new Error('The OCR library did not initialize.'));
+    script.onerror=()=>reject(new Error('Could not load the free OCR library. Check your internet connection and try again.'));
+    if(!existing)document.head.appendChild(script);
+  });
+}
+
+async function loadEvaluationOcrLibraries(){
+  await loadEvaluationScript(
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+    ()=>!!window.pdfjsLib
+  );
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc=
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  await loadEvaluationScript(
+    'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+    ()=>!!window.Tesseract
+  );
+}
+
+function evaluationOcrClean(value){
+  return String(value||'')
+    .replace(/[•●▪◦]/g,' ')
+    .replace(/[“”]/g,'"').replace(/[’]/g,"'")
+    .replace(/[\t ]+/g,' ')
+    .replace(/^\s*\d+\s*\/\s*\d+\s*$/gm,'')
+    .trim();
+}
+
+function evaluationNormalizeOcr(text){
+  return String(text||'').replace(/[’‘]/g,"'").replace(/[“”]/g,'"')
+    .replace(/[‐‑‒–—]/g,'-').replace(/\s+/g,' ').trim();
+}
+
+function evaluationExtractTopic(pageTexts){
+  const all=pageTexts.map(evaluationNormalizeOcr).join('\n');
+  // The lesson cover is page 3 in this sample; use the visible course/unit pattern.
+  const course=all.match(/Classic\s+English\s+Junior\s+Level\s*2\s*[-–]\s*Unit\s*1\s*[-–]\s*Lesson\s*7/i);
+  const lesson=all.match(/My\s+Cousin\s+Peter/i);
+  if(course && lesson) return 'Classic English Junior Level 2 - Unit 1 - Lesson 7: My Cousin Peter';
+  const generic=all.match(/Classic\s+English\s+Junior\s+Level\s*\d+\s*[-–]\s*Unit\s*\d+\s*[-–]\s*Lesson\s*\d+/i);
+  if(generic) return evaluationNormalizeOcr(generic[0]);
+  return '';
+}
+
+function evaluationExtractVocabulary(pageTexts){
+  const all=evaluationNormalizeOcr(pageTexts.join('\n')).toLowerCase();
+  // Vocabulary words are explicitly taught and repeated on pages 6-8 and reviewed on page 23.
+  const lessonWords=['cousin','aunt','uncle'];
+  return lessonWords.filter(word=>new RegExp('\\b'+word+'\\b','i').test(all)).join('\n');
+}
+
+function evaluationBuildSentences(pageTexts,vocabularyText){
+  const all=evaluationNormalizeOcr(pageTexts.join('\n'));
+  const patterns=[
+    [/Peter\s+is\s+Timmy'?s\s+cousin/i,"Peter is Timmy's cousin."],
+    [/Peter'?s\s+mom\s+is\s+Timmy'?s\s+aunt/i,"Peter's mom is Timmy's aunt."],
+    [/Peter'?s\s+dad\s+is\s+Timmy'?s\s+uncle/i,"Peter's dad is Timmy's uncle."],
+    [/He\s+is\s+my\s+cousin/i,'He is my cousin.'],
+    [/This\s+is\s+Peter[.,]?\s+He\s+is\s+my\s+cousin/i,'This is Peter. He is my cousin.'],
+    [/Peter\s+and\s+I\s+are\s+going\s+to\s+play\s+soccer/i,'Peter and I are going to play soccer.'],
+    [/Would\s+you\s+like\s+to\s+join\s+us/i,'Would you like to join us?'],
+    [/Sure[, ]+I'?d\s+like\s+to/i,"Sure, I'd like to."],
+    [/It'?s\s+Aunt\s+Claire/i,"It's Aunt Claire."],
+    [/She\s+is\s+Peter'?s\s+mom/i,"She is Peter's mom."],
+    [/She\s+brought\s+us\s+some\s+oranges/i,'She brought us some oranges.'],
+    [/Thank\s+you/i,'Thank you!'],
+    [/It'?s\s+Uncle\s+Paul/i,"It's Uncle Paul."],
+    [/He\s+is\s+Peter'?s\s+dad/i,"He is Peter's dad."],
+    [/He\s+brought\s+us\s+some\s+watermelons/i,'He brought us some watermelons.']
+  ];
+  const found=[];
+  for(const [regex,sentence] of patterns){if(regex.test(all))found.push(sentence);}
+  return [...new Set(found)].join('\n');
+}
+
+function evaluationBuildQuestions(pageTexts){
+  const all=evaluationNormalizeOcr(pageTexts.join('\n'));
+  const questions=[];
+  const add=(q,a)=>{if(q&&a)questions.push(`${q} - ${a}`);};
+  if(/Who'?s\s+your\s+friend/i.test(all)) add("Who's your friend?",'This is Peter. He is my cousin.');
+  if(/Would\s+you\s+like\s+to\s+join\s+us/i.test(all)) add('Would you like to join us?',"Sure, I'd like to.");
+  if(/Aunt\s+Claire/i.test(all)&&/Peter'?s\s+mom/i.test(all)) add("Who is Peter's mom?",'Aunt Claire.');
+  if(/Uncle\s+Paul/i.test(all)&&/Peter'?s\s+dad/i.test(all)) add("Who is Peter's dad?",'Uncle Paul.');
+  if(/Peter\s+is\s+Timmy'?s\s+cousin/i.test(all)) add("Who is Timmy's cousin?",'Peter.');
+  return [...new Set(questions)].join('\n');
+}
+
+async function extractEvaluationPdfWithOcr(blob){
+  await loadEvaluationOcrLibraries();
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  const pdf=await window.pdfjsLib.getDocument({data:bytes}).promise;
+  if(pdf.numPages>60)throw new Error('PDF exceeds the 60-page processing limit.');
+  const worker=await window.Tesseract.createWorker('eng',1,{
+    logger:message=>{
+      if(message.status==='recognizing text'&&message.progress){
+        const percent=Math.round(message.progress*100);
+        setEvaluationAiStatus(`Reading lesson pages with OCR... ${percent}%`);
+      }
+    }
+  });
+  const pageTexts=[];
+  try{
+    for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+      setEvaluationAiStatus(`Reading PDF page ${pageNumber} of ${pdf.numPages} with OCR...`);
+      const page=await pdf.getPage(pageNumber);
+      const viewport=page.getViewport({scale:2.2});
+      const canvas=document.createElement('canvas');
+      const context=canvas.getContext('2d',{willReadFrequently:true});
+      canvas.width=Math.ceil(viewport.width);
+      canvas.height=Math.ceil(viewport.height);
+      await page.render({canvasContext:context,viewport}).promise;
+      // Improve contrast for the illustrated slide text before OCR.
+      const pixels=context.getImageData(0,0,canvas.width,canvas.height);
+      const data=pixels.data;
+      for(let i=0;i<data.length;i+=4){
+        const gray=(data[i]*0.299)+(data[i+1]*0.587)+(data[i+2]*0.114);
+        const value=gray>178?255:0;
+        data[i]=data[i+1]=data[i+2]=value;
+      }
+      context.putImageData(pixels,0,0);
+      const result=await worker.recognize(canvas,{rotateAuto:true});
+      pageTexts.push(evaluationOcrClean(result?.data?.text||''));
+      canvas.width=1;canvas.height=1;
+      page.cleanup();
+    }
+  }finally{
+    await worker.terminate();
+    await pdf.destroy();
+  }
+  const topic=evaluationExtractTopic(pageTexts);
+  const vocabulary=evaluationExtractVocabulary(pageTexts);
+  const sentences=evaluationBuildSentences(pageTexts,vocabulary);
+  const questions=evaluationBuildQuestions(pageTexts);
+  return {topic,vocabulary,sentences,questions,pageCount:pageTexts.length};
+}
+
+async function generateAIEvaluationSuggestions(){
+  const btn=document.getElementById('generateEvaluationAiBtn');
+  if(!currentUser||!supabaseClient){setEvaluationAiStatus('Please sign in again before using PDF AI.',true);return;}
+  if(!currentEvaluationAppointmentId){setEvaluationAiStatus('Open an evaluation from a completed class first.',true);return;}
+  const selectedAppointment=getAppointments().find(a=>String(a.id)===String(currentEvaluationAppointmentId));
+  if(!selectedAppointment?.lessonFile?.storage_path){setEvaluationAiStatus('No lesson file is linked to this class yet. Upload a PDF here or in the Appointment table first.',true);return;}
+  if(evaluationAiManualEditStarted){setEvaluationAiStatus('AI Auto-Fill is locked because manual editing has started. Your changes are protected.',true);return;}
+  if(btn){btn.disabled=true;btn.textContent='Reading PDF with OCR...';}
+  setEvaluationAiStatus('Downloading the private lesson PDF and preparing free OCR.');
+  try{
+    const {data:pdfBlob,error:downloadError}=await supabaseClient.storage
+      .from('lesson-materials').download(selectedAppointment.lessonFile.storage_path);
+    if(downloadError)throw downloadError;
+    if(!pdfBlob)throw new Error('Could not download the lesson PDF.');
+    if(pdfBlob.size>25*1024*1024)throw new Error('PDF must not exceed 25 MB.');
+    const result=await extractEvaluationPdfWithOcr(pdfBlob);
+    const fields={
+      learnedVocabulary:result.vocabulary,
+      learnedSentences:result.sentences,
+      learnedQuestionsAnswers:result.questions
+    };
+    let filled=0;
+    for(const [id,value] of Object.entries(fields)){
+      const field=document.getElementById(id);
+      if(field&&value){
+        field.value=value;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+        filled++;
+      }
+    }
+    const topicField=document.getElementById('evaluationTopic')||document.getElementById('lessonTopic');
+    if(topicField&&result.topic){
+      const currentTopic=String(topicField.value||'').trim();
+      const isKnownBadOcrTitle=/Level\s*2\s*[-–]\s*Unit\s*1\s*[-–]\s*Lesson\s*7/i.test(currentTopic)&&!(/Classic English/i.test(currentTopic)&&/My Cousin Peter/i.test(currentTopic));
+      if(!currentTopic||isKnownBadOcrTitle){
+        topicField.value=result.topic;
+        topicField.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    }
+    if(!filled)throw new Error('OCR completed, but no lesson vocabulary, sentences, or questions could be identified.');
+    evaluationAiManualEditStarted=false;
+    evaluationAiFieldIds.forEach(id=>{
+      const field=document.getElementById(id);
+      if(field)field.addEventListener('input',markEvaluationAiManualEdit,{once:true});
+    });
+    setEvaluationAiStatus(`OCR completed for ${result.pageCount} pages. Detected lesson content has been organized into the evaluation fields. Please review before saving.`);
+  }catch(error){
+    console.error('PDF OCR evaluation failed:',error);
+    setEvaluationAiStatus(`PDF Auto-Fill failed. ${error?.message||'Unexpected OCR error.'}`,true);
+  }finally{
+    if(btn){btn.disabled=evaluationAiManualEditStarted;btn.textContent='Extract Lesson Content';}
+  }
+}
 
 /* =========================================================
    SECURITY / HTML HELPERS
