@@ -19511,7 +19511,7 @@ function wireContractInlineImages(){document.querySelectorAll('#contractAgreemen
 
 function getContractPackageCounts(student){
  const current=getCurrentStudentPackage(student);
- const purchased=Math.max(0,Math.floor(Number(current?.classCount??getPackageClassCount(current?.packageName||student?.packageName)||0)||0));
+ const purchased=Math.max(0,Math.floor(Number((current?.classCount??getPackageClassCount(current?.packageName||student?.packageName))||0)||0));
  const bonus=Math.max(0,Math.floor(Number(student?.bonusFreeLessons??student?.bonusLessons??student?.freeLessons??student?.bonusClasses??0)||0));
  return {purchased,bonus,total:purchased+bonus};
 }
