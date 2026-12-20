@@ -19561,8 +19561,6 @@ function updateContractPackagePricing(){
  const total=Number.isFinite(price)&&price>=0?price*counts.purchased:NaN;
  const totalEl=document.getElementById('contractTotalPackageAmount');
  if(totalEl)totalEl.textContent=Number.isFinite(total)?formatContractMoney(total,currency):'Enter price per class';
- const note=document.getElementById('contractPackageTotalNote');
- if(note)note.textContent=`${counts.purchased.toLocaleString('en-US')} purchased classes × ${Number.isFinite(price)?formatContractMoney(price,currency):'price per class'}`;
  if(priceEl)priceEl.setAttribute('value',priceEl.value);
 }
 function contractPriceCurrencyOptions(selected='VND'){
