@@ -11913,7 +11913,7 @@ return '• '+days.map(day=>{
   if(!times.length)return day;
   return `${day} — ${times.map(start=>`${minutesToTimeLabel(start)}–${minutesToTimeLabel(start+durationToMinutes(duration))}`).join(' / ')}`;
 }).join('\n• ');
-
+}
 
 async function addStudent(){
 
