@@ -4035,6 +4035,7 @@ body.portal-dark .quote-author{color:#c5d2d6!important}
   padding:12px 18px!important;
   margin-bottom:12px!important;
 }
+
 .contract-legal-landscape-page .pdf-page-header h1{font-size:19px!important;margin:0 0 3px!important;color:var(--global-accent-dark,#00bcbc)!important}
 .contract-legal-landscape-page .pdf-page-header h2{font-size:13px!important;margin:0!important;color:#111!important}
 .contract-legal-landscape-page .pdf-info-bullets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;row-gap:2px;margin-bottom:9px;font-size:12px}
@@ -4050,7 +4051,7 @@ body.portal-dark .quote-author{color:#c5d2d6!important}
 @media(max-width:900px){.contract-pdf-page.contract-legal-landscape-page{width:900px!important;max-width:none!important}.contract-preview-modal .modal-body{overflow:auto!important}}
 </style>
 <style id="td-contract-preview-portrait-final">
-/* FINAL STUDENT CONTRACT PREVIEW: US Legal portrait, single column, one page. */
+/* FINAL STUDENT CONTRACT PREVIEW: US Legal portrait, individual information boxes. */
 .contract-preview-modal{width:min(1050px,96vw)!important;max-width:1050px!important}
 .contract-preview-modal .modal-body{background:#eef1f5!important;padding:18px!important;overflow:auto!important}
 .contract-pdf-preview-pages{display:flex!important;flex-direction:column!important;align-items:center!important;gap:24px!important;padding:8px!important;background:#eef1f5!important;max-height:calc(92vh - 120px)!important;overflow:auto!important}
@@ -4058,9 +4059,40 @@ body.portal-dark .quote-author{color:#c5d2d6!important}
 .contract-legal-portrait-page .pdf-page-header{background:var(--global-accent-soft,#e7ffff)!important;border:2px solid var(--global-accent)!important;border-radius:20px!important;padding:22px 24px!important;margin-bottom:16px!important;min-height:92px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;box-shadow:0 5px 16px rgba(0,0,0,.08)!important}
 .contract-legal-portrait-page .pdf-page-header h1{font-size:22px!important;margin:0 0 7px!important;color:var(--global-accent-dark,#00bcbc)!important}
 .contract-legal-portrait-page .pdf-page-header h2{font-size:15px!important;margin:0!important;color:#111!important}
-.contract-legal-portrait-page .pdf-info-bullets{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:repeat(4,min-content)!important;grid-auto-flow:column!important;column-gap:26px!important;row-gap:3px!important;margin-bottom:10px!important;font-size:12px!important}.contract-legal-portrait-page .pdf-info-bullet{min-width:0!important}.contract-legal-portrait-page .pdf-info-bullet span:last-child{overflow-wrap:anywhere!important}
-.contract-legal-portrait-page .pdf-info-bullet{display:flex!important;gap:5px!important;align-items:baseline!important;line-height:1.25!important;color:#111!important}
-.contract-legal-portrait-page .pdf-info-bullet strong{white-space:nowrap!important}
+.contract-legal-portrait-page .pdf-info-bullets{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;
+ grid-template-rows:none!important;
+ column-gap:10px!important;
+ row-gap:7px!important;
+ margin-bottom:12px!important;
+ font-size:11px!important;
+}
+.contract-legal-portrait-page .pdf-info-bullet{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:flex-start!important;
+ gap:3px!important;
+ min-width:0!important;
+ padding:7px 9px!important;
+ border:1px solid #d9e3e8!important;
+ border-radius:8px!important;
+ background:#faffff!important;
+ box-sizing:border-box!important;
+ line-height:1.3!important;
+ color:#111!important;
+}
+.contract-legal-portrait-page .pdf-info-bullet span:first-child{display:none!important}
+.contract-legal-portrait-page .pdf-info-bullet strong{
+ white-space:normal!important;
+ font-size:10px!important;
+ color:#008f94!important;
+}
+.contract-legal-portrait-page .pdf-info-bullet span:last-child{
+ overflow-wrap:anywhere!important;
+ min-width:0!important;
+}
 .contract-legal-portrait-page .pdf-single-column{display:block!important;width:100%!important}
 .contract-legal-portrait-page .pdf-section{margin:0 0 8px!important}
 .contract-legal-portrait-page .pdf-section h3{font-size:12px!important;margin:0 0 4px!important;padding-bottom:3px!important;border-bottom:1px solid #d9dee7!important}
@@ -4068,6 +4100,7 @@ body.portal-dark .quote-author{color:#c5d2d6!important}
 .contract-legal-portrait-page .pdf-signatures{display:grid!important;grid-template-columns:1fr 1fr!important;gap:16px!important;margin-top:7px!important;font-size:11px!important}
 @media(max-width:900px){.contract-pdf-page.contract-legal-portrait-page{width:calc(100vw - 40px)!important;max-width:680px!important;padding:22px 28px!important}.contract-preview-modal .modal-body{overflow:auto!important}}
 </style>
+
 <style id="td-contract-signature-preview-fix">
 /* Manual signature lines for Student Contract preview — no signature file uploads. */
 .pdf-manual-signature-grid{display:grid;grid-template-columns:1fr 1fr;gap:42px;margin-top:18px}.pdf-manual-signature-card{padding-top:18px}.pdf-manual-signature-line{height:42px;border-bottom:1.5px solid #111;margin-bottom:7px}.pdf-manual-signature-label{font-size:12px;font-weight:800;color:#111}.pdf-manual-signature-name{font-size:11px;color:#667085;margin-top:3px}@media(max-width:700px){.pdf-manual-signature-grid{grid-template-columns:1fr;gap:24px}}
