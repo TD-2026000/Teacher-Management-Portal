@@ -11908,12 +11908,11 @@ function scheduleDataToText(scheduleDetails,preferredSchedule,duration){
   const days=SCHEDULE_DAYS.filter(day=>normalizeScheduleTimes(details[day]).length || preferred.includes(day));
   if(!days.length)return 'Schedule not set';
 
-  return days.map(day=>{
-    const times=normalizeScheduleTimes(details[day]);
-    if(!times.length)return day;
-    return `${day} — ${times.map(start=>`${minutesToTimeLabel(start)}–${minutesToTimeLabel(start+durationToMinutes(duration))}`).join(' / ')}`;
-  }).join(' • ');
-}
+return '• '+days.map(day=>{
+  const times=normalizeScheduleTimes(details[day]);
+  if(!times.length)return day;
+  return `${day} — ${times.map(start=>`${minutesToTimeLabel(start)}–${minutesToTimeLabel(start+durationToMinutes(duration))}`).join(' / ')}`;
+}).join('\n• ');
 
 
 async function addStudent(){
