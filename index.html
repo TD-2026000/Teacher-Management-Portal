@@ -19822,12 +19822,9 @@ async function previewStudentContract(){
   /* Refresh image coordinates from the live editor before cloning. */
   editor?.querySelectorAll('.contract-inline-image-wrap').forEach(img=>syncContractImagePosition(img));
   const liveImageMap=[...editor?.querySelectorAll('.contract-inline-image-wrap')||[]];
-  const inlineImages=[...source.querySelectorAll('.contract-inline-image-wrap')].map(img=>{
-    const liveImg=liveImageMap.find(x=>{
-      const src=x.querySelector('.contract-inline-image')?.getAttribute('src')||'';
-      const cur=img.querySelector('.contract-inline-image')?.getAttribute('src')||'';
-      return src===cur && String(x.dataset.absX||'')===String(img.dataset.absX||'');
-    }) || liveImageMap.find(x=>(x.querySelector('.contract-inline-image')?.getAttribute('src')||'')===(img.querySelector('.contract-inline-image')?.getAttribute('src')||''));
+  /* Read inserted images directly from the live editor. The serialized HTML
+     can lag behind the live draggable element, especially after repositioning. */
+  const inlineImages=liveImageMap.map(img=>{
     const clone=img.cloneNode(true);
     clone.querySelectorAll('.contract-image-controls,.contract-image-resize-handle').forEach(el=>el.remove());
     return {
@@ -19836,9 +19833,9 @@ async function previewStudentContract(){
       y:Number.isFinite(parseFloat(img.dataset.absY)) ? parseFloat(img.dataset.absY) : (parseFloat(img.style.top)||0),
       w:Number.isFinite(parseFloat(img.dataset.absW)) ? parseFloat(img.dataset.absW) : (parseFloat(img.style.width)||img.offsetWidth||180),
       editorWidth:parseFloat(img.dataset.editorWidth)||Math.max(1,editor?.scrollWidth||editor?.clientWidth||1),
-      signatureAnchor:!!(liveImg?.dataset.signatureAnchor||img.dataset.signatureAnchor),
-      signatureDx:parseFloat(liveImg?.dataset.signatureDx||img.dataset.signatureDx||'0')||0,
-      signatureDy:parseFloat(liveImg?.dataset.signatureDy||img.dataset.signatureDy||'0')||0
+      signatureAnchor:img.dataset.signatureAnchor==='1',
+      signatureDx:parseFloat(img.dataset.signatureDx||'0')||0,
+      signatureDy:parseFloat(img.dataset.signatureDy||'0')||0
     };
   });
   source.querySelectorAll('.contract-inline-image-wrap').forEach(img=>img.remove());
