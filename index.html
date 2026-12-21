@@ -6009,6 +6009,8 @@ onclick="if(event.target===this) closeAddStudent()"
             <button type="button" class="rich-btn" data-cmd="insertOrderedList" title="Numbered List">1. List</button>
             <button type="button" class="rich-btn" data-cmd="undo" title="Undo">↶</button>
             <button type="button" class="rich-btn" data-cmd="redo" title="Redo">↷</button>
+            <button type="button" class="rich-btn" id="contractInsertImageBtn" onclick="insertContractImage()" title="Insert a signature image and drag it into position">✍ Insert Signature Image</button>
+            <input type="file" id="contractInlineImageInput" accept="image/*" hidden onchange="handleContractInlineImage(event)">
           </div>
           <div id="contractAgreementEditor" class="contract-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Type your complete contract agreement here. You can include CLASS ARRANGEMENT, LESSON MATERIALS, CLASSES & PAYMENT POLICY, WORKING STUDENT arrangements, CANCELLATION & RESCHEDULING, ASSESSMENT, CERTIFICATE, and any other terms you want to include."></div>
           <textarea class="contract-editable-textarea contract-master-textarea" id="contractAgreementText" aria-hidden="true" tabindex="-1" style="display:none"></textarea>
@@ -19875,19 +19877,27 @@ async function previewStudentContract(){
      Paginate against the real rendered page dimensions. Do NOT use a fixed
      number of bullets/lines per page.
   */
-  const pageHeightPx=14*96;
-  const pagePaddingPx=43;
+  /*
+     The preview page is 680px wide at its desktop maximum and uses the
+     US-Legal 8.5:14 ratio. Measure text at that same width; the previous
+     8.5in measurement was wider than the rendered page and underestimated
+     wrapped paragraph heights, causing the bottom of Page 1 to be clipped.
+  */
+  const pageWidthPx=680;
+  const pageHeightPx=pageWidthPx*14/8.5;
+  const pagePaddingPx=28;
   const pageInnerBottom=pageHeightPx-pagePaddingPx;
-  const firstHeaderPx=106;
+  const firstHeaderPx=156; /* header height plus its bottom margin */
   const infoCount=document.querySelectorAll('#contractStudentInfo .contract-info-box').length;
-  const infoPx=info ? Math.ceil(Math.max(1,infoCount)/2)*34+16 : 0;
+  const infoRows=Math.ceil(Math.max(1,infoCount)/2);
+  const infoPx=info ? infoRows*60+12 : 0;
   const firstTop=pagePaddingPx+firstHeaderPx+infoPx;
   const otherTop=pagePaddingPx;
   const finalReserve=255;
 
   function measureBlock(block){
     const m=document.createElement('div');
-    m.style.cssText='position:absolute;left:-100000px;top:0;width:8.5in;visibility:hidden;pointer-events:none;box-sizing:border-box;padding:43px;color:#111;background:#fff;overflow:visible;font-family:Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.45;';
+    m.style.cssText='position:absolute;left:-100000px;top:0;width:680px;visibility:hidden;pointer-events:none;box-sizing:border-box;padding:28px 38px;color:#111;background:#fff;overflow:visible;font-family:Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.45;';
     const body=document.createElement('div');
     body.className='preview-contract-agreement-body';
     body.appendChild(block.cloneNode(true));
@@ -19895,7 +19905,7 @@ async function previewStudentContract(){
     m.appendChild(body);
     const h=Math.ceil(body.getBoundingClientRect().height);
     m.remove();
-    return Math.max(22,h+6);
+    return Math.max(22,h+8);
   }
 
   const blockHeights=blocks.map(measureBlock);
@@ -19918,24 +19928,24 @@ async function previewStudentContract(){
   if(chunk.length)chunks.push(chunk);
   if(!chunks.length)chunks.push([]);
 
-  /* Reserve the final-page signature area. */
-  const finalLimit=pageInnerBottom-otherTop-finalReserve;
-  if(chunks.length===1){
-    let u=0,cut=chunks[0].length;
-    for(let i=0;i<chunks[0].length;i++){
-      const h=blockHeights[i] || measureBlock(chunks[0][i]);
-      if(u+h>Math.min(finalLimit, pageInnerBottom-firstTop)){
-        cut=i;
-        break;
-      }
-      u+=h;
+  /* Reserve room for the signature area on whichever page ends the agreement.
+     Move complete blocks forward rather than allowing the last lines to clip. */
+  let finalPageTop=chunks.length===1 ? firstTop : otherTop;
+  let finalLimit=pageInnerBottom-finalPageTop-finalReserve;
+  let finalChunk=chunks[chunks.length-1];
+  let finalUsed=finalChunk.reduce((sum,node)=>{
+    const i=blocks.indexOf(node);
+    return sum+(i>=0?blockHeights[i]:measureBlock(node));
+  },0);
+  if(finalUsed>finalLimit && finalChunk.length>1){
+    let cut=finalChunk.length;
+    while(cut>1 && finalUsed>finalLimit){
+      cut--;
+      const i=blocks.indexOf(finalChunk[cut]);
+      finalUsed-=i>=0?blockHeights[i]:measureBlock(finalChunk[cut]);
     }
-    if(cut<chunks[0].length && cut>0){
-      const first=chunks[0].slice(0,cut);
-      const rest=chunks[0].slice(cut);
-      chunks[0]=first;
-      chunks.push(rest);
-    }
+    const overflow=finalChunk.splice(cut);
+    if(overflow.length)chunks.push(overflow);
   }
 
   /*
