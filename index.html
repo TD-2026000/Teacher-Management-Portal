@@ -5098,6 +5098,9 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
 #contractAgreementEditor.contract-paged-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;align-items:start;justify-items:center;gap:22px;max-height:820px;overflow:auto;padding:22px 16px;background:#e9edf2;white-space:normal;box-sizing:border-box;}
 #contractAgreementEditor .contract-editor-page{position:relative;display:block;width:100%;max-width:680px;min-width:0;height:auto;min-height:0;aspect-ratio:8.5/14;box-sizing:border-box;padding:7.9% 7%;background:#fff;color:#111;box-shadow:0 3px 14px rgba(20,35,50,.18);font-family:Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.45;outline:none;white-space:normal;overflow:hidden;}
 #contractAgreementEditor .contract-editor-page:focus{outline:2px solid rgba(0,190,190,.22);outline-offset:-2px;}
+/* Page 1 also carries the contract title and student-information panel in Preview.
+   Reserve equivalent space in the editor so the same agreement blocks fit on both. */
+#contractAgreementEditor .contract-editor-page:first-child{padding-top:calc(7.9% + 150px)!important;}
 #contractAgreementEditor .contract-editor-page:empty:before{content:'Click here to continue the contract…';color:#a0a8b2;pointer-events:none;}
 #contractAgreementEditor .contract-editor-page p{margin:0 0 5px;}
 #contractAgreementEditor .contract-inline-image-wrap{position:absolute!important;z-index:20;max-width:100%;}
@@ -19540,6 +19543,7 @@ function syncContractImagePosition(wrap){
  wrap.dataset.absW=String(width);
  wrap.dataset.editorWidth=String(ew);
  const eh=Math.max(1,page.clientHeight||page.scrollHeight||1);
+ wrap.dataset.editorHeight=String(eh);
  wrap.dataset.posX=(left/ew).toString();
  wrap.dataset.posY=(top/eh).toString();
  wrap.dataset.posW=(width/ew).toString();
@@ -19892,7 +19896,7 @@ function flowContractEditorOverflow(){
  /* Move complete trailing paragraphs/list items forward; never split a text node. */
  pages.forEach((page,index)=>{
    const pageHeight=Math.max(300,page.clientHeight||Math.round(page.clientWidth*14/8.5));
-   const pagePadding=Math.max(24,Math.round(pageHeight*.079));
+   const pagePadding=Math.max(24,Math.round((page.clientWidth||page.offsetWidth||480)*.079));
    const max=pageHeight-(pagePadding*2)-8;
    let next=pages[index+1];
    const contentBottom=()=>Math.max(0,...[...page.children].filter(el=>!el.classList.contains('contract-inline-image-wrap')&&!el.classList.contains('contract-editor-page-break-label')).map(el=>el.getBoundingClientRect().bottom-page.getBoundingClientRect().top-pagePadding));
@@ -19965,7 +19969,8 @@ async function previewStudentContract(){
       x:Number.isFinite(parseFloat(img.dataset.absX)) ? parseFloat(img.dataset.absX) : (parseFloat(img.style.left)||0),
       y:Number.isFinite(parseFloat(img.dataset.absY)) ? parseFloat(img.dataset.absY) : (parseFloat(img.style.top)||0),
       w:Number.isFinite(parseFloat(img.dataset.absW)) ? parseFloat(img.dataset.absW) : (parseFloat(img.style.width)||img.offsetWidth||180),
-      editorWidth:parseFloat(img.dataset.editorWidth)||Math.max(1,editor?.scrollWidth||editor?.clientWidth||1),
+      editorWidth:parseFloat(img.dataset.editorWidth)||Math.max(1,img.closest('.contract-editor-page')?.clientWidth||editor?.clientWidth||1),
+      editorHeight:parseFloat(img.dataset.editorHeight)||Math.max(1,img.closest('.contract-editor-page')?.clientHeight||editor?.clientHeight||1),
       pageIndex:Math.max(0,parseInt(img.dataset.editorPageIndex||String(contractEditorPages().indexOf(img.closest('.contract-editor-page'))),10)||0),
       signatureAnchor:img.dataset.signatureAnchor==='1',
       signatureDx:parseFloat(img.dataset.signatureDx||'0')||0,
@@ -20040,20 +20045,22 @@ async function previewStudentContract(){
     /*
        Inserted pictures are independent absolute objects. Put each picture on
        the same paginated section as its original editor Y coordinate, then
-       translate its X/Y/width from the editor coordinate system to the Preview
-       body coordinate system.
+       translate its X/Y/width using the actual editor-page and preview-page
+       dimensions, scaling horizontal and vertical coordinates independently.
     */
     const previewPageWidth=Math.max(1,page.clientWidth||680);
+    const previewPageHeight=Math.max(1,page.clientHeight||Math.round(previewPageWidth*14/8.5));
     inlineImages.forEach(image=>{
       if(image.pageIndex!==index)return;
       const imgWrap=image.node.cloneNode(true);
-      const scale=previewPageWidth/Math.max(1,image.editorWidth);
+      const scaleX=previewPageWidth/Math.max(1,image.editorWidth);
+      const scaleY=previewPageHeight/Math.max(1,image.editorHeight||Math.round(image.editorWidth*14/8.5));
       imgWrap.style.position='absolute';
       imgWrap.style.pointerEvents='none';
       imgWrap.style.outline='none';
-      imgWrap.style.left=Math.max(0,image.x*scale)+'px';
-      imgWrap.style.top=Math.max(0,image.y*scale)+'px';
-      imgWrap.style.width=Math.max(40,image.w*scale)+'px';
+      imgWrap.style.left=Math.max(0,image.x*scaleX)+'px';
+      imgWrap.style.top=Math.max(0,image.y*scaleY)+'px';
+      imgWrap.style.width=Math.max(40,image.w*scaleX)+'px';
       imgWrap.style.zIndex='30';
       imgWrap.style.display='block';
       imgWrap.style.visibility='visible';
