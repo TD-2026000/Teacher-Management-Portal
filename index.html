@@ -6008,26 +6008,23 @@ onclick="if(event.target===this) closeAddStudent()"
       <div class="contract-section contract-custom-section contract-master-agreement"><h3>CONTRACT AGREEMENT / TERMS</h3>
         <div class="contract-rich-editor-wrap">
           <div class="contract-rich-toolbar" id="contractRichToolbar" role="toolbar" aria-label="Contract document formatting toolbar">
-            <button type="button" class="rich-btn" data-cmd="bold" title="Bold"><b>B</b></button>
-            <button type="button" class="rich-btn" data-cmd="italic" title="Italic"><i>I</i></button>
-            <button type="button" class="rich-btn" data-cmd="underline" title="Underline"><u>U</u></button>
-            <button type="button" class="rich-btn" id="contractFontIncrease" title="Increase font size by 1">A+</button>
-            <button type="button" class="rich-btn" id="contractFontDecrease" title="Decrease font size by 1">A−</button>
-            <label class="rich-color-label" title="Text Color">Text Color <input id="contractTextColor" type="color" value="#111111"></label>
-            <label class="rich-color-label" title="Highlight Color">Highlight <input id="contractHighlightColor" type="color" value="#fff59d"></label>
-            <select id="contractFontFamily" class="rich-select" title="Font Style">
-              <option value="" disabled selected>Font Style</option>
-              <option value="Arial" style="font-family:Arial,sans-serif">Arial</option><option value="Times New Roman" style="font-family:'Times New Roman',serif">Times New Roman</option><option value="Georgia" style="font-family:Georgia,serif">Georgia</option><option value="Calibri" style="font-family:Calibri,sans-serif">Calibri</option><option value="Verdana" style="font-family:Verdana,sans-serif">Verdana</option><option value="Tahoma" style="font-family:Tahoma,sans-serif">Tahoma</option><option value="Trebuchet MS" style="font-family:'Trebuchet MS',sans-serif">Trebuchet MS</option><option value="Courier New" style="font-family:'Courier New',monospace">Courier New</option><option value="Cambria" style="font-family:Cambria,serif">Cambria</option><option value="Garamond" style="font-family:Garamond,serif">Garamond</option><option value="Segoe UI" style="font-family:'Segoe UI',sans-serif">Segoe UI</option><option value="Roboto" style="font-family:Roboto,sans-serif">Roboto</option><option value="Poppins" style="font-family:Poppins,sans-serif">Poppins</option><option value="Montserrat" style="font-family:Montserrat,sans-serif">Montserrat</option>
-            </select>
-            <select id="contractAlignment" class="rich-select" title="Alignment"><option value="" disabled selected>Alignment</option><option value="justifyLeft">Left</option><option value="justifyCenter">Center</option><option value="justifyRight">Right</option><option value="justifyFull">Justify</option></select>
-            <button type="button" class="rich-btn" data-cmd="insertUnorderedList" title="Bullet List">• List</button>
-            <button type="button" class="rich-btn" data-cmd="insertOrderedList" title="Numbered List">1. List</button>
-            <button type="button" class="rich-btn" data-cmd="undo" title="Undo">↶</button>
-            <button type="button" class="rich-btn" data-cmd="redo" title="Redo">↷</button>
-            <button type="button" class="rich-btn" id="contractInsertImageBtn" onclick="insertContractImage()" title="Insert a signature image and drag it into position">✍ Insert Signature Image</button>
+            <button type="button" class="rich-btn" data-cmd="undo" title="Undo" aria-label="Undo">↶</button>
+            <button type="button" class="rich-btn" data-cmd="redo" title="Redo" aria-label="Redo">↷</button>
+            <button type="button" class="rich-btn" data-cmd="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+            <button type="button" class="rich-btn" data-cmd="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+            <button type="button" class="rich-btn" data-cmd="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+            <button type="button" class="rich-btn" id="contractFontIncrease" title="Increase font size" aria-label="Increase font size">A+</button>
+            <button type="button" class="rich-btn" id="contractFontDecrease" title="Decrease font size" aria-label="Decrease font size">A−</button>
+            <label class="rich-icon-control" title="Text color" aria-label="Text color">A<span class="color-underline"></span><input id="contractTextColor" type="color" value="#111111" aria-label="Choose text color"></label>
+            <label class="rich-icon-control highlight-control" title="Text highlight" aria-label="Text highlight">▰<input id="contractHighlightColor" type="color" value="#fff59d" aria-label="Choose highlight color"></label>
+            <select id="contractFontSize" class="rich-select" title="Font Size" aria-label="Font Size"><option value="">Font Size</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="32">32</option></select>
+            <select id="contractFontFamily" class="rich-select" title="Font Style" aria-label="Font Style"><option value="" disabled selected>Font Style</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option><option value="Georgia">Georgia</option><option value="Calibri">Calibri</option><option value="Verdana">Verdana</option><option value="Tahoma">Tahoma</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Courier New">Courier New</option><option value="Cambria">Cambria</option><option value="Garamond">Garamond</option><option value="Segoe UI">Segoe UI</option><option value="Roboto">Roboto</option><option value="Poppins">Poppins</option><option value="Montserrat">Montserrat</option></select>
+            <select id="contractAlignment" class="rich-select" title="Alignment" aria-label="Alignment"><option value="" disabled selected>Alignment</option><option value="justifyLeft">Left</option><option value="justifyCenter">Center</option><option value="justifyRight">Right</option><option value="justifyFull">Justify</option></select>
+            <select id="contractListType" class="rich-select" title="List Type" aria-label="List Type"><option value="" selected>List Type</option><option value="insertUnorderedList">• Bullet</option><option value="insertOrderedList">1. Number</option><option value="checklist">☐ Check</option></select>
+            <button type="button" class="rich-btn contract-add-page-btn" id="contractAddPageBtn" onclick="addContractEditorPage()" title="Add page" aria-label="Add page">＋</button>
+            <button type="button" class="rich-btn contract-delete-page-btn" id="contractDeletePageBtn" onclick="deleteActiveContractEditorPage()" title="Delete selected page" aria-label="Delete selected page">▤−</button>
+            <button type="button" class="rich-btn" id="contractInsertImageBtn" onclick="insertContractImage()" title="Insert signature image">✍ Signature</button>
             <input type="file" id="contractInlineImageInput" accept="image/*" hidden onchange="handleContractInlineImage(event)">
-            <button type="button" class="rich-btn contract-add-page-btn" id="contractAddPageBtn" onclick="addContractEditorPage()" title="Insert a new contract page">＋ Add Page</button>
-            <button type="button" class="rich-btn contract-delete-page-btn" id="contractDeletePageBtn" onclick="deleteActiveContractEditorPage()" title="Delete the selected contract page">− Delete Page</button>
           </div>
           <div id="contractAgreementEditor" class="contract-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Type your complete contract agreement here. You can include CLASS ARRANGEMENT, LESSON MATERIALS, CLASSES & PAYMENT POLICY, WORKING STUDENT arrangements, CANCELLATION & RESCHEDULING, ASSESSMENT, CERTIFICATE, and any other terms you want to include."></div>
           <textarea class="contract-editable-textarea contract-master-textarea" id="contractAgreementText" aria-hidden="true" tabindex="-1" style="display:none"></textarea>
@@ -19664,7 +19661,7 @@ function loadStudentContractDetails(id, options={}){
  const savedAgreementText=custom.agreementText || [custom.classArrangement,custom.lessonMaterials,custom.packagePayment].filter(Boolean).join('\n\n') || '';
  if(agreementEl) agreementEl.value=savedAgreementText || defaultAgreementText;
  const agreementEditor=document.getElementById('contractAgreementEditor');
- if(agreementEditor) agreementEditor.innerHTML=custom.agreementHtml || (savedAgreementText ? escapeHtml(savedAgreementText).replace(/\n/g,'<br>') : defaultStudentContractHtml());
+ if(agreementEditor){ window.clearTimeout(agreementEditor._contractPageFlowTimer); window.clearTimeout(agreementEditor._contractResizeFlowTimer); agreementEditor.classList.remove('contract-paged-editor'); delete agreementEditor.dataset.pagedReady; delete agreementEditor.dataset.activePage; agreementEditor.innerHTML=custom.agreementHtml || (savedAgreementText ? escapeHtml(savedAgreementText).replace(/\n/g,'<br>') : defaultStudentContractHtml()); }
  if(agreementEditor){ensureContractSignatureBlock(student);ensureContractEditorPages();wireContractInlineImages();}
  if(status)status.textContent=(student.name||'Selected');
  const packageCounts=getContractPackageCounts(student);
@@ -20334,24 +20331,7 @@ function showContractSuccess(msg){const e=document.getElementById('contractError
    const next=Math.max(8,Math.min(96,current+delta));
    selectionFontSize(next);
  }
- function buildMoreMenu(bar){
-   if(bar.dataset.moreReady==='1')return;
-   const controls=[...bar.children];
-   const visible=[]; const extra=[];
-   controls.forEach((el,i)=>{const keepVisible=i<5 || el.querySelector?.('[onclick*=\"insertContractImage\"]'); if(keepVisible)visible.push(el);else extra.push(el);});
-   if(!extra.length){bar.dataset.moreReady='1';return;}
-   const wrap=document.createElement('div');wrap.className='rich-overflow-wrap';
-   const more=document.createElement('button');more.type='button';more.className='rich-more-btn';more.textContent='MORE';more.setAttribute('aria-expanded','false');more.setAttribute('aria-label','More formatting options');
-   const menu=document.createElement('div');menu.className='rich-overflow-menu';
-   extra.forEach(el=>menu.appendChild(el));wrap.appendChild(more);wrap.appendChild(menu);bar.appendChild(wrap);
-   more.addEventListener('pointerdown',e=>{saveSelection();});
-   more.addEventListener('mousedown',e=>{saveSelection();});
-   more.addEventListener('click',e=>{e.stopPropagation();saveSelection();menu.classList.toggle('open');more.setAttribute('aria-expanded',menu.classList.contains('open')?'true':'false');});
-   document.addEventListener('click',e=>{if(!wrap.contains(e.target)){menu.classList.remove('open');more.setAttribute('aria-expanded','false');}});
-   menu.addEventListener('pointerdown',e=>{const control=e.target.closest('button,select,input');if(control)saveSelection();},true);
-   menu.addEventListener('mousedown',e=>{const control=e.target.closest('button,select,input');if(control)saveSelection();},true);
-   bar.dataset.moreReady='1';
- }
+ function buildMoreMenu(bar){ if(bar) bar.dataset.moreReady='1'; }
  function bind(){
   const bar=document.getElementById('contractRichToolbar');if(!bar||bar.dataset.bound==='1')return;bar.dataset.bound='1';
   buildMoreMenu(bar);
@@ -23220,6 +23200,101 @@ function downloadAvailableScheduleImage(){
 }
 </script>
 
+<style id="contract-wps-editor-final-fix-v40">
+#contractRichToolbar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;padding:7px!important;overflow:visible!important}
+#contractRichToolbar .rich-overflow-wrap,.rich-more-btn{display:none!important}
+#contractRichToolbar .rich-icon-control{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:30px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#111;font-weight:800;cursor:pointer;overflow:hidden}
+#contractRichToolbar .rich-icon-control input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#contractRichToolbar .rich-icon-control .color-underline{position:absolute;bottom:3px;left:8px;right:8px;height:3px;background:#111}
+#contractRichToolbar .highlight-control{font-size:18px;color:#d6a900}
+#contractRichToolbar .rich-select{height:30px;min-width:88px;max-width:145px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:11px}
+#contractAgreementEditor.contract-paged-editor{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:start!important;justify-items:center!important;gap:22px!important;max-height:820px!important;overflow:auto!important;padding:22px 16px!important;background:#e9edf2!important;white-space:normal!important;box-sizing:border-box!important}
+#contractAgreementEditor .contract-editor-page{position:relative!important;display:block!important;width:100%!important;max-width:680px!important;min-width:0!important;height:auto!important;aspect-ratio:8.5/14!important;box-sizing:border-box!important;padding:7.9% 7%!important;background:#fff!important;color:#111!important;box-shadow:0 3px 14px rgba(20,35,50,.18)!important;font-family:Arial,Helvetica,sans-serif!important;font-size:12pt!important;line-height:1.45!important;outline:none!important;white-space:normal!important;overflow:hidden!important}
+#contractAgreementEditor .contract-editor-page>*:not(.contract-inline-image-wrap):not(.contract-editor-page-break-label){max-width:100%;box-sizing:border-box}
+#contractAgreementEditor .contract-editor-page p,#contractAgreementEditor .contract-editor-page li{overflow-wrap:anywhere}
+#contractAgreementEditor .contract-editor-page .contract-inline-image-wrap{position:absolute!important;touch-action:none!important}
+#contractAgreementEditor .contract-editor-page.is-active-page{outline:2px solid rgba(0,190,190,.38)!important;outline-offset:-2px!important}
+@media(max-width:760px){#contractAgreementEditor.contract-paged-editor{grid-template-columns:minmax(520px,1fr)!important;justify-items:center!important}}
+</style>
+<script id="contract-wps-editor-final-fix-v40">
+(function(){
+ const $=id=>document.getElementById(id);
+ window.buildMoreMenu=function(){};
+ window.contractEditorPages=function(){const e=$('contractAgreementEditor');return e?[...e.querySelectorAll(':scope > .contract-editor-page')]:[];};
+ window.ensureContractEditorPages=function(){
+  const e=$('contractAgreementEditor');if(!e)return;
+  e.classList.add('contract-paged-editor');
+  let pages=window.contractEditorPages();
+  if(!pages.length){const p=document.createElement('div');p.className='contract-editor-page';p.contentEditable='true';p.dataset.contractEditorPage='1';while(e.firstChild)p.appendChild(e.firstChild);e.appendChild(p);pages=[p];}
+  pages.forEach((p,i)=>{p.contentEditable='true';p.dataset.contractEditorPage='1';p.dataset.pageNumber=String(i+1);p.classList.toggle('is-active-page',i===Number(e.dataset.activePage||0));});
+  if(e.dataset.wpsBound!=='1'){
+   e.dataset.wpsBound='1';
+   e.addEventListener('pointerdown',ev=>{const p=ev.target.closest('.contract-editor-page');if(p){e.dataset.activePage=String(window.contractEditorPages().indexOf(p));window.contractEditorPages().forEach(x=>x.classList.toggle('is-active-page',x===p));}});
+   e.addEventListener('focusin',ev=>{const p=ev.target.closest('.contract-editor-page');if(p){e.dataset.activePage=String(window.contractEditorPages().indexOf(p));window.contractEditorPages().forEach(x=>x.classList.toggle('is-active-page',x===p));}});
+   e.addEventListener('input',()=>{clearTimeout(e._contractPageFlowTimer);e._contractPageFlowTimer=setTimeout(window.flowContractEditorOverflow,180);});
+   e.addEventListener('paste',()=>setTimeout(window.flowContractEditorOverflow,250));
+   window.addEventListener('resize',()=>{clearTimeout(e._contractResizeFlowTimer);e._contractResizeFlowTimer=setTimeout(window.flowContractEditorOverflow,250);});
+  }
+  requestAnimationFrame(()=>window.flowContractEditorOverflow());
+ };
+ window.flowContractEditorOverflow=function(){
+  const e=$('contractAgreementEditor');if(!e)return;
+  let pages=window.contractEditorPages();if(!pages.length)return;
+  // Flow only complete top-level blocks, keeping their order and formatting.
+  for(let i=0;i<pages.length;i++){
+   const page=pages[i];let next=pages[i+1];
+   const usable=page.clientHeight-parseFloat(getComputedStyle(page).paddingTop)-parseFloat(getComputedStyle(page).paddingBottom)-2;
+   const contentTop=page.getBoundingClientRect().top+parseFloat(getComputedStyle(page).paddingTop);
+   const over=()=>[...page.children].filter(n=>!n.classList.contains('contract-inline-image-wrap')&&!n.classList.contains('contract-editor-page-break-label')).some(n=>n.getBoundingClientRect().bottom>contentTop+usable);
+   let guard=0;
+   while(over()&&guard++<200){
+    const blocks=[...page.children].filter(n=>!n.classList.contains('contract-inline-image-wrap')&&!n.classList.contains('contract-editor-page-break-label'));
+    if(blocks.length<=1)break;
+    const candidate=blocks[blocks.length-1];
+    if(!next){next=document.createElement('div');next.className='contract-editor-page';next.contentEditable='true';next.dataset.contractEditorPage='1';e.appendChild(next);pages=window.contractEditorPages();}
+    next.insertBefore(candidate,next.firstChild);
+   }
+  }
+  window.contractEditorPages().forEach((p,i)=>{p.dataset.pageNumber=String(i+1);p.querySelectorAll('.contract-inline-image-wrap').forEach(img=>window.syncContractImagePosition(img));});
+ };
+ window.addContractEditorPage=function(){const e=$('contractAgreementEditor');if(!e)return;window.ensureContractEditorPages();window.flowContractEditorOverflow();const p=document.createElement('div');p.className='contract-editor-page';p.contentEditable='true';p.dataset.contractEditorPage='1';e.appendChild(p);const pages=window.contractEditorPages();e.dataset.activePage=String(pages.length-1);pages.forEach(x=>x.classList.toggle('is-active-page',x===p));p.focus();p.scrollIntoView({behavior:'smooth',block:'center'});};
+ window.deleteActiveContractEditorPage=function(){const e=$('contractAgreementEditor');if(!e)return;const pages=window.contractEditorPages();if(pages.length<=1){alert('The first contract page cannot be deleted.');return;}const index=Math.max(0,Math.min(pages.length-1,Number(e.dataset.activePage)||0));const p=pages[index];if((p.textContent||'').trim()||p.querySelector('.contract-inline-image-wrap')){if(!confirm('Delete this page and all its content, including signature images?'))return;}p.remove();const left=window.contractEditorPages();e.dataset.activePage=String(Math.max(0,Math.min(index,left.length-1)));left.forEach((x,i)=>{x.dataset.pageNumber=String(i+1);x.classList.toggle('is-active-page',i===Number(e.dataset.activePage));});if(left[index])left[index].focus();window.flowContractEditorOverflow();};
+ // Keep the active page selected while toolbar controls are clicked.
+ const bar=$('contractRichToolbar');if(bar){bar.querySelectorAll('button,select,label').forEach(c=>c.addEventListener('pointerdown',()=>{const e=$('contractAgreementEditor');if(e&&document.activeElement?.closest?.('.contract-editor-page'))e.dataset.activePage=String(window.contractEditorPages().indexOf(document.activeElement.closest('.contract-editor-page')));},true));}
+ const keepRange=()=>{const sel=window.getSelection();if(sel&&sel.rangeCount)window.__contractWpsRange=sel.getRangeAt(0).cloneRange();};const restoreRange=()=>{const e=$('contractAgreementEditor'),sel=window.getSelection();if(!e||!window.__contractWpsRange)return false;e.focus();sel.removeAllRanges();sel.addRange(window.__contractWpsRange);return true;};
+ const size=$('contractFontSize');if(size&&!size.dataset.wpsBound){size.dataset.wpsBound='1';size.addEventListener('pointerdown',keepRange,true);size.addEventListener('mousedown',keepRange,true);size.addEventListener('change',()=>{const e=$('contractAgreementEditor');const px=Number(size.value);if(!px)return;restoreRange();document.execCommand('fontSize',false,'7');e?.querySelectorAll('font[size="7"]').forEach(f=>{f.removeAttribute('size');f.style.fontSize=px+'pt';});size.value='';});}
+ const list=$('contractListType');if(list&&!list.dataset.wpsBound){list.dataset.wpsBound='1';list.addEventListener('pointerdown',keepRange,true);list.addEventListener('mousedown',keepRange,true);list.addEventListener('change',()=>{const v=list.value;restoreRange();if(v==='checklist'){document.execCommand('insertText',false,'☐ ');}else if(v){document.execCommand(v,false,null);}list.value='';});}
+ // Image is inserted on the page that was last clicked, not the first page.
+ const oldInsert=window.insertContractImageData;
+ window.insertContractImageData=function(dataUrl){const e=$('contractAgreementEditor');if(!e)return;window.ensureContractEditorPages();const pages=window.contractEditorPages();const idx=Math.max(0,Math.min(pages.length-1,Number(e.dataset.activePage)||0));const p=pages[idx];const before=window.getSelection()?.anchorNode?.parentElement?.closest?.('.contract-editor-page');if(before&&pages.includes(before))e.dataset.activePage=String(pages.indexOf(before));const target=pages[Math.max(0,Math.min(pages.length-1,Number(e.dataset.activePage)||0))]||p;const wrap=document.createElement('div');wrap.className='contract-inline-image-wrap in-front selected';wrap.contentEditable='false';wrap.style.left='24px';wrap.style.top='24px';wrap.style.width='180px';wrap.dataset.editorPositioned='1';wrap.innerHTML=`<img class="contract-inline-image" src="${dataUrl}" alt="Inserted contract picture" style="width:100%;height:auto"><div class="contract-image-controls"><button type="button" onclick="setContractImageLayer(this,'front')">In front</button><button type="button" onclick="setContractImageLayer(this,'behind')">Behind text</button><button type="button" onclick="removeContractInlineImage(this)">Remove</button></div><span class="contract-image-resize-handle nw" data-resize="nw"></span><span class="contract-image-resize-handle ne" data-resize="ne"></span><span class="contract-image-resize-handle sw" data-resize="sw"></span><span class="contract-image-resize-handle se" data-resize="se"></span>`;target.appendChild(wrap);window.makeContractImageDraggable(wrap);window.makeContractImageResizable(wrap);window.syncContractImagePosition(wrap);window.selectContractInlineImage(wrap);};
+ // Rebuild image preview coordinates relative to the editable page's content box.
+ const oldPreview=window.previewStudentContract;
+ window.previewStudentContract=async function(){
+  const e=$('contractAgreementEditor');if(e){window.ensureContractEditorPages();window.flowContractEditorOverflow();e.querySelectorAll('.contract-inline-image-wrap').forEach(img=>window.syncContractImagePosition(img));}
+  await oldPreview();
+  const preview=$('studentContractPreviewPages');if(!preview||!e)return;
+  const srcPages=window.contractEditorPages();const dstPages=[...preview.querySelectorAll('.contract-legal-portrait-page-final')];
+  srcPages.forEach((src,i)=>{
+   const dst=dstPages[i];if(!dst)return;
+   const body=dst.querySelector('.preview-contract-agreement-body');if(!body)return;
+   dst.querySelectorAll(':scope > .contract-inline-image-wrap').forEach(n=>n.remove());
+   body.style.position='relative';
+   [...body.querySelectorAll('.contract-inline-image-wrap')].forEach(n=>n.remove());
+   const cs=getComputedStyle(src),padL=parseFloat(cs.paddingLeft)||0,padT=parseFloat(cs.paddingTop)||0;
+   const innerW=Math.max(1,src.clientWidth-padL-(parseFloat(cs.paddingRight)||0));
+   const scale=body.clientWidth/innerW;
+   [...src.querySelectorAll(':scope > .contract-inline-image-wrap')].forEach(img=>{
+    const r=img.getBoundingClientRect(),pr=src.getBoundingClientRect();
+    const x=(r.left-pr.left-padL)*scale,y=(r.top-pr.top-padT)*scale,w=r.width*scale;
+    const clone=img.cloneNode(true);clone.querySelectorAll('.contract-image-controls,.contract-image-resize-handle').forEach(n=>n.remove());
+    clone.style.position='absolute';clone.style.left=Math.max(0,x)+'px';clone.style.top=Math.max(0,y)+'px';clone.style.width=Math.max(40,w)+'px';clone.style.zIndex='50';clone.style.pointerEvents='none';clone.style.display='block';clone.style.visibility='visible';clone.style.opacity='1';clone.style.transform='none';body.appendChild(clone);
+   });
+  });
+ };
+ // On student change, stale page wrappers and timers must never carry over.
+ document.addEventListener('DOMContentLoaded',()=>{const e=$('contractAgreementEditor');if(e&&e.children.length)window.ensureContractEditorPages();});
+})();
+</script>
 </body>
 </html>
 
