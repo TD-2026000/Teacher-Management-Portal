@@ -5096,11 +5096,12 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
 /* WPS-style Legal pages: Page 1 top-left, Page 2 top-right,
    Page 3 bottom-left, Page 4 bottom-right, continuing row by row. */
 #contractAgreementEditor.contract-paged-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;align-items:start;justify-items:center;gap:22px;max-height:820px;overflow:auto;padding:22px 16px;background:#e9edf2;white-space:normal;box-sizing:border-box;}
-#contractAgreementEditor .contract-editor-page{position:relative;display:block;width:100%;max-width:680px;min-width:0;min-height:0;aspect-ratio:8.5/14;box-sizing:border-box;padding:7.9% 7%;background:#fff;color:#111;box-shadow:0 3px 14px rgba(20,35,50,.18);font-family:Arial,Helvetica,sans-serif;font-size:clamp(8px,0.82vw,12pt);line-height:1.38;outline:none;white-space:normal;overflow:hidden;}
+#contractAgreementEditor .contract-editor-page{position:relative;display:block;width:100%;max-width:680px;min-width:0;height:auto;min-height:0;aspect-ratio:8.5/14;box-sizing:border-box;padding:7.9% 7%;background:#fff;color:#111;box-shadow:0 3px 14px rgba(20,35,50,.18);font-family:Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.45;outline:none;white-space:normal;overflow:hidden;}
 #contractAgreementEditor .contract-editor-page:focus{outline:2px solid rgba(0,190,190,.22);outline-offset:-2px;}
 #contractAgreementEditor .contract-editor-page:empty:before{content:'Click here to continue the contract…';color:#a0a8b2;pointer-events:none;}
 #contractAgreementEditor .contract-editor-page p{margin:0 0 5px;}
-#contractAgreementEditor .contract-inline-image-wrap{z-index:20;}
+#contractAgreementEditor .contract-inline-image-wrap{position:absolute!important;z-index:20;max-width:100%;}
+.contract-pdf-preview-pages .contract-legal-portrait-page-final{position:relative!important;overflow:hidden!important;}
 #contractAgreementEditor .contract-editor-page-break-label{position:absolute;left:0;right:0;top:8px;text-align:center;color:#64748b;font:700 9px Arial,sans-serif;letter-spacing:.08em;pointer-events:none;}
 #contractAgreementEditor .contract-editor-page-break-label:before{content:'PAGE BREAK';}
 @media(max-width:760px){#contractAgreementEditor.contract-paged-editor{grid-template-columns:minmax(520px,1fr);justify-items:center;}#contractAgreementEditor .contract-editor-page{font-size:10px;}}
@@ -6026,6 +6027,7 @@ onclick="if(event.target===this) closeAddStudent()"
             <button type="button" class="rich-btn" id="contractInsertImageBtn" onclick="insertContractImage()" title="Insert a signature image and drag it into position">✍ Insert Signature Image</button>
             <input type="file" id="contractInlineImageInput" accept="image/*" hidden onchange="handleContractInlineImage(event)">
             <button type="button" class="rich-btn contract-add-page-btn" id="contractAddPageBtn" onclick="addContractEditorPage()" title="Insert a new contract page">＋ Add Page</button>
+            <button type="button" class="rich-btn contract-delete-page-btn" id="contractDeletePageBtn" onclick="deleteActiveContractEditorPage()" title="Delete the selected contract page">− Delete Page</button>
           </div>
           <div id="contractAgreementEditor" class="contract-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Type your complete contract agreement here. You can include CLASS ARRANGEMENT, LESSON MATERIALS, CLASSES & PAYMENT POLICY, WORKING STUDENT arrangements, CANCELLATION & RESCHEDULING, ASSESSMENT, CERTIFICATE, and any other terms you want to include."></div>
           <textarea class="contract-editable-textarea contract-master-textarea" id="contractAgreementText" aria-hidden="true" tabindex="-1" style="display:none"></textarea>
@@ -19493,20 +19495,46 @@ function insertContractImageData(dataUrl){
  const wrap=document.createElement('div'); wrap.className='contract-inline-image-wrap in-front selected'; wrap.contentEditable='false';
  wrap.style.left='24px'; wrap.style.top='24px'; wrap.style.width='180px'; wrap.dataset.editorPositioned='1';
  wrap.innerHTML=`<img class="contract-inline-image" src="${dataUrl}" alt="Inserted contract picture" style="width:100%;height:auto"><div class="contract-image-controls"><button type="button" onclick="setContractImageLayer(this,'front')">In front</button><button type="button" onclick="setContractImageLayer(this,'behind')">Behind text</button><button type="button" onclick="removeContractInlineImage(this)">Remove</button></div><span class="contract-image-resize-handle nw" data-resize="nw"></span><span class="contract-image-resize-handle ne" data-resize="ne"></span><span class="contract-image-resize-handle sw" data-resize="sw"></span><span class="contract-image-resize-handle se" data-resize="se"></span>`;
- const activePage=contractEditorPages()[Number(editor.dataset.activePage)||0]||contractEditorPages()[0]||editor; activePage.appendChild(wrap); makeContractImageDraggable(wrap); makeContractImageResizable(wrap); syncContractImagePosition(wrap); selectContractInlineImage(wrap);
+ const pages=contractEditorPages(); const activeIndex=Math.max(0,Math.min(pages.length-1,Number(editor.dataset.activePage)||0)); const activePage=pages[activeIndex]||pages[0]||editor; editor.dataset.activePage=String(activeIndex); activePage.appendChild(wrap); makeContractImageDraggable(wrap); makeContractImageResizable(wrap); syncContractImagePosition(wrap); selectContractInlineImage(wrap);
 }
 function selectContractInlineImage(wrap){document.querySelectorAll('.contract-inline-image-wrap.selected').forEach(x=>x.classList.remove('selected'));if(wrap)wrap.classList.add('selected');}
 function setContractImageLayer(btn,mode){const wrap=btn.closest('.contract-inline-image-wrap');if(!wrap)return;wrap.classList.toggle('behind-text',mode==='behind');wrap.classList.toggle('in-front',mode!=='behind');selectContractInlineImage(wrap);}
 function removeContractInlineImage(btn){const wrap=btn.closest('.contract-inline-image-wrap');if(wrap)wrap.remove();}
 function makeContractImageDraggable(wrap){
- let dragging=false,startX=0,startY=0,startL=0,startT=0;
- wrap.addEventListener('mousedown',e=>{if(e.target.closest('.contract-image-controls,.contract-image-resize-handle'))return;const editor=document.getElementById('contractAgreementEditor');if(!editor)return;selectContractInlineImage(wrap);dragging=true;startX=e.clientX;startY=e.clientY;startL=parseFloat(wrap.style.left)||0;startT=parseFloat(wrap.style.top)||0;e.preventDefault();});
- document.addEventListener('mousemove',e=>{if(!dragging)return;const editor=document.getElementById('contractAgreementEditor');if(!editor)return;let l=startL+(e.clientX-startX),t=startT+(e.clientY-startY);l=Math.max(0,Math.min(l,Math.max(0,editor.scrollWidth-wrap.offsetWidth)));t=Math.max(0,Math.min(t,Math.max(0,editor.scrollHeight-wrap.offsetHeight)));wrap.style.left=l+'px';wrap.style.top=t+'px';});
- document.addEventListener('mouseup',()=>{dragging=false; syncContractImagePosition(wrap);}); wrap.addEventListener('click',()=>selectContractInlineImage(wrap));
+ if(wrap.dataset.dragReady==='1')return;wrap.dataset.dragReady='1';
+ let dragging=false,startX=0,startY=0,startL=0,startT=0,lastX=0,lastY=0;
+ wrap.addEventListener('mousedown',e=>{
+   if(e.target.closest('.contract-image-controls,.contract-image-resize-handle'))return;
+   const page=wrap.closest('.contract-editor-page');if(!page)return;
+   selectContractInlineImage(wrap);dragging=true;startX=lastX=e.clientX;startY=lastY=e.clientY;
+   startL=parseFloat(wrap.style.left)||0;startT=parseFloat(wrap.style.top)||0;e.preventDefault();
+ });
+ document.addEventListener('mousemove',e=>{
+   if(!dragging)return;lastX=e.clientX;lastY=e.clientY;
+   wrap.style.left=(startL+(e.clientX-startX))+'px';
+   wrap.style.top=(startT+(e.clientY-startY))+'px';
+ });
+ document.addEventListener('mouseup',()=>{
+   if(!dragging)return;dragging=false;
+   const targetPage=contractEditorPages().find(p=>{const r=p.getBoundingClientRect();return lastX>=r.left&&lastX<=r.right&&lastY>=r.top&&lastY<=r.bottom;});
+   if(targetPage){
+     if(targetPage!==wrap.parentElement)targetPage.appendChild(wrap);
+     const r=targetPage.getBoundingClientRect();
+     const l=lastX-r.left-(wrap.offsetWidth/2);const t=lastY-r.top-(wrap.offsetHeight/2);
+     wrap.style.left=Math.max(0,Math.min(l,targetPage.clientWidth-wrap.offsetWidth))+'px';
+     wrap.style.top=Math.max(0,Math.min(t,targetPage.clientHeight-wrap.offsetHeight))+'px';
+   }else{
+     const page=wrap.closest('.contract-editor-page');
+     if(page){wrap.style.left=Math.max(0,Math.min(parseFloat(wrap.style.left)||0,page.clientWidth-wrap.offsetWidth))+'px';wrap.style.top=Math.max(0,Math.min(parseFloat(wrap.style.top)||0,page.clientHeight-wrap.offsetHeight))+'px';}
+   }
+   syncContractImagePosition(wrap);
+ });
+ wrap.addEventListener('click',()=>selectContractInlineImage(wrap));
 }
 function syncContractImagePosition(wrap){
  const editor=document.getElementById('contractAgreementEditor'); if(!editor||!wrap)return;
- const ew=Math.max(1,editor.scrollWidth||editor.clientWidth||1);
+ const page=wrap.closest('.contract-editor-page')||editor;
+ const ew=Math.max(1,page.clientWidth||page.scrollWidth||1);
  const left=Math.max(0,parseFloat(wrap.style.left)||0);
  const top=Math.max(0,parseFloat(wrap.style.top)||0);
  const width=Math.max(40,parseFloat(wrap.style.width)||wrap.offsetWidth||180);
@@ -19514,7 +19542,7 @@ function syncContractImagePosition(wrap){
  wrap.dataset.absY=String(top);
  wrap.dataset.absW=String(width);
  wrap.dataset.editorWidth=String(ew);
- const eh=Math.max(1,editor.scrollHeight||editor.clientHeight||1);
+ const eh=Math.max(1,page.clientHeight||page.scrollHeight||1);
  wrap.dataset.posX=(left/ew).toString();
  wrap.dataset.posY=(top/eh).toString();
  wrap.dataset.posW=(width/ew).toString();
@@ -19522,7 +19550,6 @@ function syncContractImagePosition(wrap){
  /* Store the real visual offset from the editable signature block.
     This keeps a dragged signature image locked to the same underline/name
     area even when the Preview page wraps text differently. */
- const page=wrap.closest('.contract-editor-page');
  if(page){
    wrap.dataset.editorPageIndex=String(contractEditorPages().indexOf(page));
  }
@@ -19555,7 +19582,7 @@ function makeContractImageResizable(wrap){
  wrap.querySelectorAll('.contract-image-resize-handle').forEach(handle=>{
    handle.addEventListener('mousedown',e=>{
      e.preventDefault();e.stopPropagation();
-     const editor=document.getElementById('contractAgreementEditor'); if(!editor)return;
+     const page=wrap.closest('.contract-editor-page'); if(!page)return;
      selectContractInlineImage(wrap);
      const dir=handle.dataset.resize; const startX=e.clientX,startY=e.clientY,startL=parseFloat(wrap.style.left)||0,startT=parseFloat(wrap.style.top)||0,startW=wrap.offsetWidth,startH=wrap.offsetHeight;
      const ratio=startH/startW||1;
@@ -19564,11 +19591,11 @@ function makeContractImageResizable(wrap){
        let w=startW;
        if(dir.includes('e')) w=startW+dx; else if(dir.includes('w')) w=startW-dx;
        if(dir.includes('n')) w=Math.max(40,startW-dy/ratio); else if(dir.includes('s')) w=Math.max(40,startW+dy/ratio);
-       w=Math.max(40,Math.min(w,Math.max(40,editor.scrollWidth-(dir.includes('w')?0:startL))));
+       w=Math.max(40,Math.min(w,Math.max(40,page.clientWidth-(dir.includes('w')?0:startL))));
        let l=startL,t=startT;
        if(dir.includes('w')) l=startL+(startW-w);
        if(dir.includes('n')) t=startT+(startH-w*ratio);
-       l=Math.max(0,Math.min(l,Math.max(0,editor.scrollWidth-w))); t=Math.max(0,t);
+       l=Math.max(0,Math.min(l,Math.max(0,page.clientWidth-w))); t=Math.max(0,t);
        wrap.style.left=l+'px';wrap.style.top=t+'px';wrap.style.width=w+'px';
      };
      const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);syncContractImagePosition(wrap);};
@@ -19829,6 +19856,7 @@ function ensureContractEditorPages(){
  editor.appendChild(page);
  editor.dataset.pagedReady='1';
  editor.addEventListener('focusin',e=>{const p=e.target.closest('.contract-editor-page');if(p)editor.dataset.activePage=String(contractEditorPages().indexOf(p));});
+ editor.addEventListener('mousedown',e=>{const p=e.target.closest('.contract-editor-page');if(p)editor.dataset.activePage=String(contractEditorPages().indexOf(p));});
  editor.addEventListener('input',()=>{window.clearTimeout(editor._contractPageFlowTimer);editor._contractPageFlowTimer=window.setTimeout(()=>flowContractEditorOverflow(),180);});
  editor.addEventListener('paste',()=>{window.setTimeout(flowContractEditorOverflow,250);});
  if(!editor.dataset.resizeFlowBound){
@@ -19844,6 +19872,22 @@ function addContractEditorPage(){
  const label=document.createElement('div');label.className='contract-editor-page-break-label';label.setAttribute('aria-hidden','true');page.appendChild(label);
  editor.appendChild(page);page.focus();editor.dataset.activePage=String(pages.length);
  page.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function deleteActiveContractEditorPage(){
+ const editor=document.getElementById('contractAgreementEditor');if(!editor)return;
+ ensureContractEditorPages();
+ const pages=contractEditorPages();
+ if(pages.length<=1){alert('The first contract page cannot be deleted.');return;}
+ const index=Math.max(0,Math.min(pages.length-1,Number(editor.dataset.activePage)||0));
+ const page=pages[index];
+ if(page.querySelector('.contract-inline-image-wrap')||page.textContent.trim()){
+   if(!confirm('Delete this page and all its content, including inserted images?'))return;
+ }
+ page.remove();
+ const remaining=contractEditorPages();
+ editor.dataset.activePage=String(Math.max(0,Math.min(index,remaining.length-1)));
+ remaining.forEach((p,i)=>p.querySelectorAll('.contract-inline-image-wrap').forEach(img=>{img.dataset.editorPageIndex=String(i);syncContractImagePosition(img);}));
+ if(remaining[Number(editor.dataset.activePage)])remaining[Number(editor.dataset.activePage)].focus();
 }
 function flowContractEditorOverflow(){
  const editor=document.getElementById('contractAgreementEditor');if(!editor||editor.dataset.pagedReady!=='1')return;
@@ -19892,7 +19936,7 @@ async function previewStudentContract(){
   let modal=document.getElementById('studentContractPreviewModal');
   if(!modal){
    modal=document.createElement('div'); modal.id='studentContractPreviewModal'; modal.className='modal-backdrop';
-   modal.innerHTML=`<div class="modal contract-preview-modal"><div class="modal-header contract-preview-modal-header"><h3>STUDENT CONTRACT PREVIEW</h3><button type="button" class="student-contract-preview-download" onclick="downloadStudentContractPDF()" title="Download contract PDF">DOWNLOAD PDF</button><button type="button" class="contract-preview-close-btn" onclick="closeStudentContractPreview()" aria-label="Close preview" title="Close preview">×</button></div><div class="modal-body"><div class="small" style="margin-bottom:10px">US Legal portrait preview • automatic pages when the agreement is long • PDF-ready formatting preserved from the editable agreement</div><div id="studentContractPreviewPages" class="contract-pdf-preview-pages"></div></div></div>`;
+   modal.innerHTML=`<div class="modal contract-preview-modal"><div class="modal-header contract-preview-modal-header"><h3>STUDENT CONTRACT PREVIEW</h3><button type="button" class="student-contract-preview-download" onclick="downloadStudentContractPDF()" title="Download contract PDF">DOWNLOAD PDF</button><button type="button" class="contract-preview-close-btn" onclick="closeStudentContractPreview()" aria-label="Close preview" title="Close preview">×</button></div><div class="modal-body"><div class="small" style="margin-bottom:10px">US Legal portrait preview • page layout follows the editor • PDF matches the preview</div><div id="studentContractPreviewPages" class="contract-pdf-preview-pages"></div></div></div>`;
    modal.addEventListener('click',e=>{if(e.target===modal)closeStudentContractPreview();}); document.body.appendChild(modal);
   }
   const pages=document.getElementById('studentContractPreviewPages'); if(!pages)return; pages.innerHTML='';
@@ -19933,130 +19977,21 @@ async function previewStudentContract(){
   });
   source.querySelectorAll('.contract-inline-image-wrap').forEach(img=>img.remove());
 
-  const blocks=[];
-  [...source.childNodes].forEach(n=>{
-    if(n.nodeType===1 && n.matches('[data-contract-page-break]')){blocks.push(n.cloneNode(true));return;}
-    if(n.nodeType===3){
-      if(n.textContent.trim()){
-        const d=document.createElement('div');
-        d.textContent=n.textContent;
-        blocks.push(d);
-      }
-      return;
-    }
-    if(n.nodeType!==1)return;
-    if(/^(UL|OL)$/i.test(n.tagName)){
-      [...n.children].forEach(li=>{
-        const list=document.createElement(n.tagName.toLowerCase());
-        list.style.margin='0';
-        list.style.paddingLeft='28px';
-        list.style.listStylePosition='outside';
-        list.appendChild(li.cloneNode(true));
-        blocks.push(list);
-      });
-    }else{
-      blocks.push(n.cloneNode(true));
-    }
-  });
-  if(!blocks.length){
-    const d=document.createElement('div');
-    d.textContent='No contract agreement / terms entered yet.';
-    blocks.push(d);
-  }
-
   /*
-     Paginate against the real rendered page dimensions. Do NOT use a fixed
-     number of bullets/lines per page.
+     Preserve the exact page structure from the editor. Do not independently
+     re-paginate or split paragraphs/lists in Preview: each editor page maps to
+     exactly one preview page, including its manual page breaks.
   */
-  /*
-     The preview page is 680px wide at its desktop maximum and uses the
-     US-Legal 8.5:14 ratio. Measure text at that same width; the previous
-     8.5in measurement was wider than the rendered page and underestimated
-     wrapped paragraph heights, causing the bottom of Page 1 to be clipped.
-  */
-  const pageWidthPx=680;
-  const pageHeightPx=pageWidthPx*14/8.5;
-  const pagePaddingPx=28;
-  const pageInnerBottom=pageHeightPx-pagePaddingPx;
-  const firstHeaderPx=156; /* header height plus its bottom margin */
-  const infoCount=document.querySelectorAll('#contractStudentInfo .contract-info-box').length;
-  const infoRows=Math.ceil(Math.max(1,infoCount)/2);
-  const infoPx=info ? infoRows*60+12 : 0;
-  const firstTop=pagePaddingPx+firstHeaderPx+infoPx;
-  const otherTop=pagePaddingPx;
-  const finalReserve=255;
-
-  function measureBlock(block){
-    const m=document.createElement('div');
-    m.style.cssText='position:absolute;left:-100000px;top:0;width:680px;visibility:hidden;pointer-events:none;box-sizing:border-box;padding:28px 38px;color:#111;background:#fff;overflow:visible;font-family:Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.45;';
-    const body=document.createElement('div');
-    body.className='preview-contract-agreement-body';
-    body.appendChild(block.cloneNode(true));
-    document.body.appendChild(m);
-    m.appendChild(body);
-    const h=Math.ceil(body.getBoundingClientRect().height);
-    m.remove();
-    return Math.max(22,h+8);
-  }
-
-  const blockHeights=blocks.map(block=>block.matches&&block.matches('[data-contract-page-break]')?0:measureBlock(block));
-  const chunks=[];
-  let chunk=[];
-  let used=0;
-  let limit=pageInnerBottom-firstTop;
-  blocks.forEach((block,i)=>{
-    if(block.matches && block.matches('[data-contract-page-break]')){
-      if(chunk.length)chunks.push(chunk);
-      chunk=[];used=0;limit=pageInnerBottom-otherTop;
-      return;
-    }
-    const h=blockHeights[i];
-    if(chunk.length && used+h>limit){
-      chunks.push(chunk);
-      chunk=[];
-      used=0;
-      limit=pageInnerBottom-otherTop;
-    }
-    /* Keep the original block object so its source index remains stable. */
-    chunk.push(block);
-    used+=h;
-  });
-  if(chunk.length)chunks.push(chunk);
+  const editorPages=contractEditorPages();
+  const chunks=editorPages.length ? editorPages.map(page=>[...page.childNodes].filter(node=>!(node.nodeType===1 && node.classList.contains('contract-inline-image-wrap') ) && !(node.nodeType===1 && node.classList.contains('contract-editor-page-break-label'))).map(node=>node.cloneNode(true))) : [[...source.childNodes].filter(node=>!(node.nodeType===1 && node.matches('[data-contract-page-break]'))).map(node=>node.cloneNode(true))];
   if(!chunks.length)chunks.push([]);
-
-  /* Reserve room for the signature area on whichever page ends the agreement.
-     Move complete blocks forward rather than allowing the last lines to clip. */
-  let finalPageTop=chunks.length===1 ? firstTop : otherTop;
-  let finalLimit=pageInnerBottom-finalPageTop-finalReserve;
-  let finalChunk=chunks[chunks.length-1];
-  let finalUsed=finalChunk.reduce((sum,node)=>{
-    const i=blocks.indexOf(node);
-    return sum+(i>=0?blockHeights[i]:measureBlock(node));
-  },0);
-  if(finalUsed>finalLimit && finalChunk.length>1){
-    let cut=finalChunk.length;
-    while(cut>1 && finalUsed>finalLimit){
-      cut--;
-      const i=blocks.indexOf(finalChunk[cut]);
-      finalUsed-=i>=0?blockHeights[i]:measureBlock(finalChunk[cut]);
-    }
-    const overflow=finalChunk.splice(cut);
-    if(overflow.length)chunks.push(overflow);
-  }
-
+  const blocks=chunks.flat();
+  const blockHeights=blocks.map(()=>0);
   /*
      Each chunk offset is measured from the top of the editable agreement
      content. This is the coordinate system used by inserted images.
   */
-  const chunkOffsets=[];
-  let runningChunkOffset=0;
-  chunks.forEach(chunk=>{
-    chunkOffsets.push(runningChunkOffset);
-    runningChunkOffset += chunk.reduce((total,node)=>{
-      const sourceIndex=blocks.indexOf(node);
-      return total+(sourceIndex>=0?(blockHeights[sourceIndex]||measureBlock(node)):measureBlock(node));
-    },0);
-  });
+  const chunkOffsets=chunks.map(()=>0);
 
   const signatureSourceBlock=source.querySelector('.contract-signature-block');
   const signatureSourceIndex=signatureSourceBlock ? blocks.indexOf(signatureSourceBlock) : -1;
@@ -20111,42 +20046,23 @@ async function previewStudentContract(){
        translate its X/Y/width from the editor coordinate system to the Preview
        body coordinate system.
     */
-    const chunkStartOffset=chunkOffsets[index]||0;
+    const previewPageWidth=Math.max(1,page.clientWidth||680);
     inlineImages.forEach(image=>{
-      if(findImagePage(image)!==index)return;
+      if(image.pageIndex!==index)return;
       const imgWrap=image.node.cloneNode(true);
+      const scale=previewPageWidth/Math.max(1,image.editorWidth);
       imgWrap.style.position='absolute';
       imgWrap.style.pointerEvents='none';
       imgWrap.style.outline='none';
-      imgWrap.style.left='0px';
-      imgWrap.style.top='0px';
-      imgWrap.style.width='40px';
-      imgWrap.dataset.absX=String(image.x);
-      imgWrap.dataset.absY=String(image.y);
-      imgWrap.dataset.absW=String(image.w);
-      imgWrap.dataset.editorWidth=String(image.editorWidth);
-      body.appendChild(imgWrap);
-      const previewSignature=body.querySelector('.contract-signature-block');
-      if(image.signatureAnchor && previewSignature){
-        const br=body.getBoundingClientRect();
-        const sr=previewSignature.getBoundingClientRect();
-        const scale=body.clientWidth/Math.max(1,image.editorWidth);
-        const dx=Number.isFinite(image.signatureDx)?image.signatureDx:0;
-        const dy=Number.isFinite(image.signatureDy)?image.signatureDy:0;
-        imgWrap.style.left=Math.max(0,(sr.left-br.left)+(dx*scale))+'px';
-        imgWrap.style.top=Math.max(0,(sr.top-br.top)+(dy*scale))+'px';
-        imgWrap.style.width=Math.max(40,image.w*scale)+'px';
-      }else{
-        const scale=body.clientWidth/Math.max(1,image.editorWidth);
-        imgWrap.style.left=Math.max(0,image.x*scale)+'px';
-        imgWrap.style.top=Math.max(0,(image.y-chunkStartOffset)*scale)+'px';
-        imgWrap.style.width=Math.max(40,image.w*scale)+'px';
-      }
+      imgWrap.style.left=Math.max(0,image.x*scale)+'px';
+      imgWrap.style.top=Math.max(0,image.y*scale)+'px';
+      imgWrap.style.width=Math.max(40,image.w*scale)+'px';
+      imgWrap.style.zIndex='30';
       imgWrap.style.display='block';
       imgWrap.style.visibility='visible';
       imgWrap.style.opacity='1';
-      imgWrap.style.pointerEvents='none';
       imgWrap.querySelectorAll('.contract-image-controls,.contract-image-resize-handle').forEach(el=>el.remove());
+      page.appendChild(imgWrap);
     });
 
     pages.appendChild(page);
