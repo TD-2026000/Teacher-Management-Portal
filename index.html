@@ -5129,6 +5129,42 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
   display:block!important;width:100%!important;
 }
 </style>
+<style id="contract-permanent-page1-table-and-preview-style-v1">
+/* Page 1 is the permanent student-information page. */
+#contractAgreementEditor .contract-editor-page:first-child{position:relative;}
+#contractAgreementEditor .contract-editor-page:first-child>.contract-editor-page-header{display:block!important;}
+#contractAgreementEditor .contract-editor-page-header .contract-editor-page-agreement-title,
+.contract-pdf-preview-pages .contract-editor-page-header .contract-editor-page-agreement-title{
+  display:block!important;width:100%!important;box-sizing:border-box!important;
+  margin:10px 0 8px!important;padding:0 0 7px!important;
+  text-align:center!important;color:#08aeb4!important;
+  font-weight:800!important;font-size:13px!important;
+  border:0!important;border-bottom:1px solid #cbd5e1!important;
+  letter-spacing:.02em!important;
+}
+/* The schedule always occupies the full width and stays as separate bullets. */
+.contract-pdf-preview-pages .contract-editor-page-header .contract-editor-info-schedule{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:3px!important;grid-column:1/-1!important;width:100%!important;
+}
+.contract-pdf-preview-pages .contract-editor-page-header .contract-editor-info-schedule strong,
+.contract-pdf-preview-pages .contract-editor-page-header .contract-editor-info-schedule span{
+  display:block!important;width:100%!important;
+}
+.contract-pdf-preview-pages .contract-editor-page-header .contract-editor-info-schedule span{
+  white-space:pre-line!important;line-height:1.45!important;
+}
+#contractInsertTableBtn{font-size:16px!important;min-width:32px!important;font-weight:700!important;}
+#contractAgreementEditor .contract-inserted-table,
+.contract-pdf-preview-pages .contract-inserted-table{
+  width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;
+}
+#contractAgreementEditor .contract-inserted-table td,
+#contract-pdf-preview-pages .contract-inserted-table td{
+  border:1px solid #334155!important;padding:7px!important;min-width:24px!important;
+  height:28px!important;vertical-align:top!important;overflow-wrap:anywhere!important;
+}
+</style>
 </head>
 
 <body>
@@ -6044,6 +6080,7 @@ onclick="if(event.target===this) closeAddStudent()"
             <select id="contractFontFamily" class="rich-select" title="Font Style" aria-label="Font Style"><option value="" disabled selected>Font Style</option><option value="Arial">Arial</option><option value="Times New Roman">Times New Roman</option><option value="Georgia">Georgia</option><option value="Calibri">Calibri</option><option value="Verdana">Verdana</option><option value="Tahoma">Tahoma</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Courier New">Courier New</option><option value="Cambria">Cambria</option><option value="Garamond">Garamond</option><option value="Segoe UI">Segoe UI</option><option value="Roboto">Roboto</option><option value="Poppins">Poppins</option><option value="Montserrat">Montserrat</option></select>
             <select id="contractAlignment" class="rich-select" title="Alignment" aria-label="Alignment"><option value="" disabled selected>Alignment</option><option value="justifyLeft">Left</option><option value="justifyCenter">Center</option><option value="justifyRight">Right</option><option value="justifyFull">Justify</option></select>
             <select id="contractListType" class="rich-select" title="List Type" aria-label="List Type"><option value="" selected>List Type</option><option value="insertUnorderedList">• Bullet</option><option value="insertOrderedList">1. Number</option><option value="checklist">☐ Check</option></select>
+            <button type="button" class="rich-btn" id="contractInsertTableBtn" onclick="insertContractTable()" title="Insert Table" aria-label="Insert Table">▦</button>
             <button type="button" class="rich-btn contract-add-page-btn" id="contractAddPageBtn" onclick="addContractEditorPage()" title="Add page" aria-label="Add page">＋</button>
             <button type="button" class="rich-btn contract-delete-page-btn" id="contractDeletePageBtn" onclick="deleteActiveContractEditorPage()" title="Delete selected page" aria-label="Delete selected page">▤−</button>
             <button type="button" class="rich-btn" id="contractInsertImageBtn" onclick="insertContractImage()" title="Insert signature image">✍ Signature</button>
@@ -19495,6 +19532,48 @@ function insertContractSignatureBlock(){
  if(editor.querySelector('.contract-signature-block')){editor.querySelector('.contract-signature-block').scrollIntoView({behavior:'smooth',block:'center'});return;}
  editor.insertAdjacentHTML('beforeend',contractSignatureBlockHtml(student));
 }
+function insertContractTable(){
+ const editor=document.getElementById('contractAgreementEditor');
+ if(!editor)return;
+ ensureContractEditorPages();
+ const pages=contractEditorPages();
+ const activeIndex=Math.max(0,Math.min(pages.length-1,Number(editor.dataset.activePage)||0));
+ const page=pages[activeIndex]||pages[0];
+ const rowAnswer=window.prompt('Number of rows (1–20):','3');
+ if(rowAnswer===null)return;
+ const colAnswer=window.prompt('Number of columns (1–10):','3');
+ if(colAnswer===null)return;
+ const rows=Math.max(1,Math.min(20,parseInt(rowAnswer,10)||1));
+ const cols=Math.max(1,Math.min(10,parseInt(colAnswer,10)||1));
+ const table=document.createElement('table');
+ table.className='contract-inserted-table';
+ table.style.cssText='width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0;color:#172033;font:inherit;';
+ for(let r=0;r<rows;r++){
+   const tr=table.insertRow();
+   for(let c=0;c<cols;c++){
+     const cell=tr.insertCell();
+     cell.innerHTML='&nbsp;';
+     cell.style.cssText='border:1px solid #334155;padding:7px;min-width:24px;height:28px;vertical-align:top;';
+   }
+ }
+ const selection=window.getSelection();
+ let inserted=false;
+ if(selection&&selection.rangeCount){
+   const range=selection.getRangeAt(0);
+   if(page.contains(range.commonAncestorContainer)){
+     range.deleteContents();
+     range.insertNode(table);
+     const after=document.createRange();
+     after.setStartAfter(table);after.collapse(true);
+     selection.removeAllRanges();selection.addRange(after);
+     inserted=true;
+   }
+ }
+ if(!inserted)page.appendChild(table);
+ editor.dataset.activePage=String(activeIndex);
+ page.focus();
+ if(typeof window.flowContractEditorOverflow==='function')window.setTimeout(flowContractEditorOverflow,80);
+}
 function insertContractImage(){
  const input=document.getElementById('contractInlineImageInput'); if(input)input.click();
 }
@@ -19955,6 +20034,12 @@ function deleteActiveContractEditorPage(){
  const pages=contractEditorPages();
  if(pages.length<=1){alert('The first contract page cannot be deleted.');return;}
  const index=Math.max(0,Math.min(pages.length-1,Number(editor.dataset.activePage)||0));
+ if(index===0){
+   alert('Page 1 contains the permanent Student Information and cannot be deleted. You can delete the agreement text on Page 1, but the page itself must remain.');
+   editor.dataset.activePage='0';
+   pages[0]?.focus();
+   return;
+ }
  const page=pages[index];
  if(page.querySelector('.contract-inline-image-wrap')||page.textContent.trim()){
    if(!confirm('Delete this page and all its content, including inserted images?'))return;
