@@ -5109,6 +5109,26 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
 #contractAgreementEditor .contract-editor-page-break-label:before{content:'PAGE BREAK';}
 @media(max-width:760px){#contractAgreementEditor.contract-paged-editor{grid-template-columns:minmax(520px,1fr);justify-items:center;}#contractAgreementEditor .contract-editor-page{font-size:10px;}}
 </style>
+<style id="contract-student-info-schedule-stacked-v1">
+#contractAgreementEditor .contract-editor-page-header .contract-editor-info-schedule{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:3px!important;grid-column:1/-1!important;
+}
+#contractAgreementEditor .contract-editor-page-header .contract-editor-info-schedule strong{
+  display:block!important;width:100%!important;
+}
+#contractAgreementEditor .contract-editor-page-header .contract-editor-info-schedule span{
+  display:block!important;white-space:pre-line!important;line-height:1.4!important;
+}
+.contract-pdf-preview-pages .pdf-info-bullet-schedule{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:3px!important;grid-column:1/-1!important;
+}
+.contract-pdf-preview-pages .pdf-info-bullet-schedule>strong,
+.contract-pdf-preview-pages .pdf-info-bullet-schedule>span{
+  display:block!important;width:100%!important;
+}
+</style>
 </head>
 
 <body>
@@ -6388,16 +6408,6 @@ Please check the currency and recipient details before confirming.</textarea></d
 
 <div class="evaluation-page-heading-row">
   <h2 style="margin:0">Evaluation</h2>
-  <div class="evaluation-ai-header-card" id="evaluationAiSection">
-    <div class="evaluation-ai-header-title">PDF AI AUTO-FILL</div>
-    <div class="evaluation-ai-header-body">
-      <div id="evaluationAiLessonFileStatus" class="evaluation-ai-file-status">Open a completed class to use its uploaded lesson file.</div>
-      <label class="evaluation-ai-upload-label" for="evaluationAiLessonFileInput">Upload Lesson File for AI Auto-Fill</label>
-      <input id="evaluationAiLessonFileInput" type="file" accept="application/pdf,.pdf" style="display:none" onchange="handleEvaluationAiLessonFileInput(this)">
-      <button type="button" class="primary" id="generateEvaluationAiBtn" onclick="generateAIEvaluationSuggestions()">Extract Lesson Content</button>
-      <div id="evaluationAiStatus" class="small" role="status" aria-live="polite" style="margin-top:6px"></div>
-    </div>
-  </div>
 </div>
 <style>
 .evaluation-page-heading-row{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:0 0 16px;}
@@ -6710,22 +6720,13 @@ data-field="listening"
 
 <div class="section">
 
-<div
-class="section-title"
-style="text-align:left"
->
-TEACHER'S COMMENT / NOTE — AUTOMATIC
+<div class="section-title" style="text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px">
+  <span>TEACHER'S COMMENT / NOTE</span>
+  <button type="button" class="secondary" id="editTeacherNoteBtn" onclick="editTeacherNote()" style="font-size:12px;padding:6px 11px;white-space:nowrap">Edit Teacher Note</button>
 </div>
 
 <div class="section-body">
-
-<div
-id="commentPreview"
-class="comment-box"
->
-Select a student and fill in the lesson details. The teacher's comment will be generated automatically.
-</div>
-
+<div id="commentPreview" class="comment-box">Select a student and fill in the lesson details. The teacher's comment will be generated automatically.</div>
 </div>
 </div>
 
@@ -17426,6 +17427,18 @@ return box.textContent;
 
 }
 
+function editTeacherNote(){
+ const box=document.getElementById('commentPreview');
+ if(!box)return;
+ const current=String(box.textContent||'').trim();
+ const edited=window.prompt("Edit Teacher's Comment / Note:",current);
+ if(edited===null)return;
+ const value=edited.trim();
+ if(!value){showStatus('Teacher note cannot be empty.',false);return;}
+ box.textContent=value;
+ markEvaluationUnsaved();
+}
+
 
 /* =========================================================
    LIVE SCORE / COMMENT
@@ -19654,7 +19667,10 @@ function contractEditorInfoValue(box){
  const price=box.querySelector('#contractPricePerClass');
  if(currency&&price){const v=String(price.value||'').trim();return v?`${currency.value} ${v}`:currency.value;}
  const schedule=box.querySelector('#contractScheduleText');
- if(schedule)return String(schedule.value||'').trim()||'Schedule not set';
+ if(schedule){
+   const lines=String(schedule.value||'').split(/\r?\n/).map(x=>x.trim().replace(/^[•* -]+\s*/, '')).filter(Boolean);
+   return lines.length?lines.map(line=>'• '+line).join('\n'):'Schedule not set';
+ }
  const controls=[...box.querySelectorAll('input,select,textarea')];
  if(controls.length)return controls.map(c=>c.value).filter(Boolean).join(' ');
  const clone=box.cloneNode(true);clone.querySelector('label')?.remove();
@@ -19679,8 +19695,18 @@ function renderContractEditorPageOneHeader(){
  [...info.querySelectorAll('.contract-info-box')].forEach(box=>{
    const label=box.querySelector('label')?.textContent?.trim()||'';
    const row=document.createElement('div');row.className='pdf-info-bullet';
-   const strong=document.createElement('strong');strong.textContent=label;
-   const value=document.createElement('span');value.textContent=contractEditorInfoValue(box);
+   const strong=document.createElement('strong');
+   const isSchedule=/class schedule/i.test(label);
+   strong.textContent=isSchedule?label+':':label;
+   const value=document.createElement('span');
+   if(isSchedule){
+     row.classList.add('contract-editor-info-schedule');
+     value.textContent=contractEditorInfoValue(box);
+     value.style.whiteSpace='pre-line';
+     value.style.display='block';
+   }else{
+     value.textContent=contractEditorInfoValue(box);
+   }
    row.append(strong,value);infoGrid.appendChild(row);
  });
  header.appendChild(infoGrid);
@@ -19811,7 +19837,13 @@ function makeContractPreviewPage(title, infoHtml, sections, includeInfo=true){
      else if(field){value=field.value;}
      else{value=[...box.childNodes].map(n=>n.nodeType===3?n.textContent:'').join(' ').replace(/\s+/g,' ').trim() || box.textContent.replace(label,'').replace(/\s+/g,' ').trim();}
      const row=document.createElement('div'); row.className='pdf-info-bullet';
-     row.innerHTML=`<span>•</span><strong>${escapeHtml(label)}:</strong><span>${escapeHtml(value)}</span>`;
+     if(label.toLowerCase()==='class schedule'){
+       const lines=String(value||'').split(/\r?\n/).map(x=>x.trim().replace(/^[•* -]+\s*/, '')).filter(Boolean);
+       row.classList.add('pdf-info-bullet-schedule');
+       row.innerHTML=`<strong>${escapeHtml(label)}:</strong><span>${lines.map(line=>'• '+escapeHtml(line)).join('<br>')||'Schedule not set'}</span>`;
+     }else{
+       row.innerHTML=`<span>•</span><strong>${escapeHtml(label)}:</strong><span>${escapeHtml(value)}</span>`;
+     }
      info.appendChild(row);
    });
    page.appendChild(info);
@@ -20057,8 +20089,11 @@ async function previewStudentContract(){
     return 0;
   }
   chunks.forEach((chunk,index)=>{
-    const page=makeContractPreviewPage('Page '+(index+1), index===0?info:'', [], index===0);
-    page.classList.add('contract-legal-portrait-page-final');
+    const hasPagedEditor=editorPages.length>0;
+    const page=hasPagedEditor
+      ? document.createElement('div')
+      : makeContractPreviewPage('Page '+(index+1), index===0?info:'', [], index===0);
+    page.classList.add('contract-pdf-page','contract-legal-portrait-page','contract-legal-portrait-page-final');
     const sourceEditorPage=editorPages[index];
     if(sourceEditorPage){const ew=Math.max(1,sourceEditorPage.clientWidth),eh=Math.max(1,sourceEditorPage.clientHeight);page.style.setProperty('width',ew+'px','important');page.style.setProperty('min-width',ew+'px','important');page.style.setProperty('max-width',ew+'px','important');page.style.setProperty('height',eh+'px','important');page.style.setProperty('min-height',eh+'px','important');page.style.setProperty('max-height',eh+'px','important');page.style.setProperty('aspect-ratio','8.5 / 14','important');}
     /* Header belongs only to the first contract page. */
@@ -20070,18 +20105,21 @@ async function previewStudentContract(){
 
     const agreementBox=document.createElement('div');
     agreementBox.className='preview-contract-agreement-direct';
-    if(index===0) agreementBox.innerHTML='<h3>CONTRACT AGREEMENT / TERMS</h3>';
+    if(!editorPages.length && index===0) agreementBox.innerHTML='<h3>CONTRACT AGREEMENT / TERMS</h3>';
 
     const body=document.createElement('div');
     body.className='preview-contract-agreement-body';
     chunk.forEach(node=>body.appendChild(node.cloneNode(true)));
-    agreementBox.appendChild(body);
-
-    const header=page.querySelector('.pdf-page-header');
-    const infoBlock=page.querySelector('.pdf-info-bullets');
-    if(infoBlock) infoBlock.insertAdjacentElement('afterend',agreementBox);
-    else if(header) header.insertAdjacentElement('afterend',agreementBox);
-    else page.prepend(agreementBox);
+    if(editorPages.length){
+      page.appendChild(body);
+    }else{
+      agreementBox.appendChild(body);
+      const header=page.querySelector('.pdf-page-header');
+      const infoBlock=page.querySelector('.pdf-info-bullets');
+      if(infoBlock) infoBlock.insertAdjacentElement('afterend',agreementBox);
+      else if(header) header.insertAdjacentElement('afterend',agreementBox);
+      else page.prepend(agreementBox);
+    }
 
     /*
        The signature block is copied directly from the editable typing box.
