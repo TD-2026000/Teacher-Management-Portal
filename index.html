@@ -6156,7 +6156,7 @@ onclick="if(event.target===this) closeAddStudent()"
       <input id="appointmentSearch" class="appointment-search" type="search" placeholder="Search student name or ID..." oninput="renderAppointments()">
     </div>
     <button type="button" class="primary" style="height:42px;white-space:nowrap" onclick="openAvailableSchedulePreview()">▦ Available Schedule</button>
-    <button type="button" class="appointment-calendar-open" style="height:42px" onclick="toggleAppointmentCalendar()">▦ Calendar</button>
+    <button type="button" class="appointment-calendar-open" style="height:42px" onclick="toggleAppointmentCalendar()">▦ Appointment Calendar</button>
   </div>
 </div>
 
@@ -10879,6 +10879,11 @@ function updateSubscriptionLockedNavigation(){
 
 function showPage(page){
 
+if(page!=='appointment'){
+  window.currentStudentAppointmentBoardId='';
+  if(typeof closeStudentAppointmentCalendar==='function')closeStudentAppointmentCalendar();
+}
+
 if(currentUser && portalSubscriptionCheckComplete && !portalSubscriptionUnlocked && !portalTemporaryUnlockUntilVerification && SUBSCRIPTION_PROTECTED_PAGES.has(page)){
   showSubscriptionLockedFeatureModal(page);
   return;
@@ -14294,7 +14299,7 @@ function toggleAppointmentCalendar(){
   if(!calendar)return;
   const willOpen=calendar.style.display==='none'||!calendar.style.display;
   calendar.style.display=willOpen?'block':'none';
-  if(button)button.textContent=willOpen?'▦ Hide Calendar':'▦ Calendar';
+  if(button)button.textContent=willOpen?'▦ Hide Appointment Calendar':'▦ Appointment Calendar';
   if(willOpen)calendar.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function renderAppointments(){
@@ -14458,8 +14463,9 @@ function saAppointmentLessonCell(item){
   const isCancelled=status==='cancelled'||status==='canceled';
   const isClassDay=String(item.date||'')===getLocalDateString(new Date());
   const isCompleted=state.kind==='completed'||state.kind==='late'||state.kind==='closed';
+  const canUpload=!isCancelled&&(isClassDay||state.kind==='late'||state.kind==='completed');
   const open=file?.signedUrl?`<a class="sa-btn lesson" href="${saEscape(file.signedUrl)}" target="_blank" rel="noopener noreferrer">Open File</a>`:'';
-  const upload=!isCancelled&&isClassDay?`<label class="sa-btn lesson sa-pdf-upload-label">${file?.storage_path?'Replace File':state.kind==='late'?'Upload File (Late Upload)':'Upload File'}<input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx" style="display:none" onchange="uploadAppointmentLessonPDF('${saEscape(String(item.id))}',this.files&&this.files[0],this)"></label>`:'';
+  const upload=canUpload?`<label class="sa-btn lesson sa-pdf-upload-label">${file?.storage_path?'Replace File':state.kind==='late'?'Upload File (Late Upload)':'Upload File'}<input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx" style="display:none" onchange="uploadAppointmentLessonPDF('${saEscape(String(item.id))}',this.files&&this.files[0],this)"></label>`:'';
   const availability=!isCompleted&&!isClassDay&&!file?.storage_path?'<small class="sa-muted">Upload available on class day</small>':'';
   const fileName=file?.file_name?`<small class="sa-muted">${saEscape(file.file_name)}</small>`:'';
   return `<div class="sa-pdf-cell"><span class="sa-status ${state.kind==='ready'||state.kind==='completed'?'done':state.kind==='missing'||state.kind==='closed'||state.kind==='late'?'wait':''}">${state.label}</span><div class="sa-row-actions">${open}${upload}</div>${availability}${fileName}</div>`;
@@ -14507,8 +14513,9 @@ if(file.size>25*1024*1024){
     if(input)input.value='';
     return;
   }
-  if(String(item.date||'')!==getLocalDateString(new Date())){
-    alert('Lesson file upload is available only on the scheduled class day. You can still upload after the class ends, as long as it is the same day.');
+  const classStart=parseAppointmentDate(item.date,item.time);
+  if(classStart&&!isNaN(classStart.getTime())&&classStart.getTime()>Date.now()){
+    alert('Lesson file upload is not available yet. You can upload it once the scheduled class has started.');
     if(input)input.value='';
     return;
   }
