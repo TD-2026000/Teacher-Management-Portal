@@ -14430,8 +14430,7 @@ function saAppointmentLessonCell(item){
   const isCompleted=state.kind==='completed'||state.kind==='closed';
   const isClassDay=String(item.date||'')===getLocalDateString(new Date());
   const open=file?.signedUrl?`<a class="sa-btn lesson" href="${saEscape(file.signedUrl)}" target="_blank" rel="noopener noreferrer">Open File</a>`:'';
-  const upload=!isCompleted&&isClassDay?`<label class="sa-btn lesson sa-pdf-upload-label">${file?.storage_path?'Replace File':'Upload File'}<input type="file" accept="application/pdf,.pdf" style="display:none" onchange="uploadAppointmentLessonPDF('${saEscape(String(item.id))}',this.files&&this.files[0],this)"></label>`:'';
-  const availability=!isCompleted&&!isClassDay&&!file?.storage_path?'<small class="sa-muted">Upload available on class day</small>':'';
+const upload=!isCompleted&&isClassDay?`<label class="sa-btn lesson sa-pdf-upload-label">${file?.storage_path?'Replace File':'Upload File'}<input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx" style="display:none" onchange="uploadAppointmentLessonPDF('${saEscape(String(item.id))}',this.files&&this.files[0],this)"></label>`:'';  const availability=!isCompleted&&!isClassDay&&!file?.storage_path?'<small class="sa-muted">Upload available on class day</small>':'';
   const fileName=file?.file_name?`<small class="sa-muted">${saEscape(file.file_name)}</small>`:'';
   return `<div class="sa-pdf-cell"><span class="sa-status ${state.kind==='ready'||state.kind==='completed'?'done':state.kind==='missing'||state.kind==='closed'?'wait':''}">${state.label}</span><div class="sa-row-actions">${open}${upload}</div>${availability}${fileName}</div>`;
 }
@@ -14445,8 +14444,30 @@ function openEsKoolVirtualClassroom(appointmentId){
 }
 async function uploadAppointmentLessonPDF(appointmentId,file,input){
   if(!file)return;
-  if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name||'')){alert('Please select a PDF file only.');if(input)input.value='';return;}
-  if(file.size>25*1024*1024){alert('The PDF must be 25 MB or smaller.');if(input)input.value='';return;}
+const allowedExtensions = ['pdf','ppt','pptx','doc','docx'];
+const fileExtension = String(file.name || '').split('.').pop().toLowerCase();
+
+if(!allowedExtensions.includes(fileExtension)){
+  alert('Unsupported file type. Please upload PDF, PowerPoint (.ppt/.pptx), or Word (.doc/.docx) only.');
+  if(input)input.value='';
+  return;
+}
+
+const mimeTypes = {
+  pdf: 'application/pdf',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+};
+
+const uploadMimeType = mimeTypes[fileExtension];
+
+if(file.size>25*1024*1024){
+  alert('The lesson file must be 25 MB or smaller.');
+  if(input)input.value='';
+  return;
+}
   if(!currentUser||!supabaseClient){alert('Please sign in again before uploading a lesson PDF.');if(input)input.value='';return;}
   const item=getAppointments().find(a=>String(a.id)===String(appointmentId));
   if(!item){alert('The scheduled class could not be found.');if(input)input.value='';return;}
@@ -14467,11 +14488,28 @@ async function uploadAppointmentLessonPDF(appointmentId,file,input){
       if(!found.data?.id)throw new Error('This class has not synced to Supabase yet. Refresh the portal and try again.');
       dbAppointmentId=String(found.data.id);
     }
-    const safeName=String(file.name||'lesson.pdf').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-120);
-    const storagePath=`${currentUser.id}/${dbAppointmentId}/${Date.now()}-${safeName}`;
-    const uploadResult=await supabaseClient.storage.from('lesson-materials').upload(storagePath,file,{upsert:false,contentType:'application/pdf'});
-    if(uploadResult.error)throw uploadResult.error;
-    const metadata={appointment_id:dbAppointmentId,user_id:currentUser.id,student_id:String(item.studentId||item.student_id||''),storage_path:storagePath,file_name:file.name,mime_type:'application/pdf',size_bytes:file.size,created_at:new Date().toISOString()};
+const safeName=String(file.name||'lesson-file').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-120);
+const storagePath=`${currentUser.id}/${dbAppointmentId}/${Date.now()}-${safeName}`;
+
+const uploadResult=await supabaseClient.storage
+  .from('lesson-materials')
+  .upload(storagePath,file,{
+    upsert:false,
+    contentType:uploadMimeType
+  });
+
+if(uploadResult.error)throw uploadResult.error;
+
+const metadata={
+  appointment_id:dbAppointmentId,
+  user_id:currentUser.id,
+  student_id:String(item.studentId||item.student_id||''),
+  storage_path:storagePath,
+  file_name:file.name,
+  mime_type:uploadMimeType,
+  size_bytes:file.size,
+  created_at:new Date().toISOString()
+};
     const saved=await supabaseClient.from('appointment_lesson_files').upsert(metadata,{onConflict:'appointment_id'}).select().single();
     if(saved.error)throw saved.error;
     const signed=await supabaseClient.storage.from('lesson-materials').createSignedUrl(storagePath,3600);
@@ -14481,10 +14519,10 @@ async function uploadAppointmentLessonPDF(appointmentId,file,input){
     renderStudentAppointmentDashboard();
     if(String(currentEvaluationAppointmentId)===String(appointmentId))renderEvaluationAiLessonFile(current[idx>=0?idx:0]||getAppointments().find(a=>String(a.id)===String(appointmentId)));
     if(typeof renderDashboard==='function')renderDashboard();
-    alert('PDF lesson uploaded successfully.');
+    alert('Lesson material uploaded successfully.');
   }catch(error){
-    console.error('PDF lesson upload failed:',error);
-    alert('The PDF lesson was not saved. Please check the lesson PDF setup SQL, Storage bucket, and Supabase permissions.\n\n'+(error.message||'Upload failed.'));
+    console.error('Lesson material upload failed:',error);
+    alert('The lesson material was not saved. Please check the lesson materials setup, Storage bucket, and Supabase permissions.\n\n'+(error.message||'Upload failed.'));
   }finally{if(input)input.value='';}
 }
 
