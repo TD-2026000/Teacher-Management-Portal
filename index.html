@@ -5165,6 +5165,27 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
   height:28px!important;vertical-align:top!important;overflow-wrap:anywhere!important;
 }
 </style>
+
+<style id="teacher-note-inline-edit-style">
+#commentPreview.teacher-note-editing{
+  background:#fff !important;
+  border:1px solid #08aeb4 !important;
+  outline:2px solid rgba(8,174,180,.15) !important;
+  cursor:text !important;
+  min-height:96px;
+  padding:12px !important;
+  white-space:pre-wrap !important;
+}
+
+#commentPreview.teacher-note-editing:focus{
+  outline:2px solid rgba(8,174,180,.30) !important;
+}
+
+#teacherNoteEditActions button{
+  cursor:pointer;
+}
+</style>
+
 </head>
 
 <body>
@@ -6759,12 +6780,37 @@ data-field="listening"
 
 <div class="section-title" style="text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px">
   <span>TEACHER'S COMMENT / NOTE</span>
-  <button type="button" class="secondary" id="editTeacherNoteBtn" onclick="editTeacherNote()" style="font-size:12px;padding:6px 11px;white-space:nowrap">Edit Teacher Note</button>
+
+  <span id="teacherNoteEditActions" style="display:flex;align-items:center;gap:6px">
+    <button type="button" class="secondary"
+      id="editTeacherNoteBtn"
+      onclick="editTeacherNote()"
+      style="font-size:12px;padding:6px 11px">
+      Edit Teacher Note
+    </button>
+
+    <button type="button" class="primary"
+      id="saveTeacherNoteBtn"
+      onclick="saveTeacherNoteEdit()"
+      style="display:none;font-size:12px;padding:6px 11px">
+      Save
+    </button>
+
+    <button type="button" class="secondary"
+      id="cancelTeacherNoteBtn"
+      onclick="cancelTeacherNoteEdit()"
+      style="display:none;font-size:12px;padding:6px 11px">
+      Cancel
+    </button>
+  </span>
 </div>
 
 <div class="section-body">
-<div id="commentPreview" class="comment-box">Select a student and fill in the lesson details. The teacher's comment will be generated automatically.</div>
-</div>
+  <div id="commentPreview" class="comment-box"
+       aria-label="Teacher's Comment / Note">
+    Select a student and fill in the lesson details.
+    The teacher's comment will be generated automatically.
+  </div>
 </div>
 
 <div class="buttons">
@@ -14726,7 +14772,26 @@ function performRescheduleStudentAppointment(id,forcedSlot=null){
   const index=appointments.findIndex(a=>String(a.id)===String(id));
   if(index<0)return;
   const old=appointments[index];
-  if(['completed','cancelled','canceled','rescheduled','deleted','removed'].includes(String(old.status||'').trim().toLowerCase())||old.attendance){alert('Only upcoming classes without attendance can be rescheduled.');return;}
+  
+const oldStatus = String(old.status || '').trim().toLowerCase();
+
+const attendanceValue = String(old.attendance ?? '')
+  .trim()
+  .toLowerCase();
+
+const attendanceConfirmed =
+  ['present', 'absent'].includes(attendanceValue) ||
+  old.attendanceConfirmed === true ||
+  old.attendance_confirmed === true;
+
+if (
+  ['cancelled', 'canceled', 'rescheduled', 'deleted', 'removed'].includes(oldStatus) ||
+  attendanceConfirmed
+) {
+  alert('This class can only be rescheduled before attendance is confirmed as Present or Absent.');
+  return;
+}
+  
   const student=getStudents().find(s=>String(s.id)===String(old.studentId||old.student_id));
   if(!student){alert('Student record not found.');return;}
   const slot=forcedSlot||getNextPreferredRescheduleSlot(student,appointments,old);
@@ -17464,16 +17529,90 @@ return box.textContent;
 
 }
 
+let teacherNoteEditOriginalHtml = null;
+
 function editTeacherNote(){
- const box=document.getElementById('commentPreview');
- if(!box)return;
- const current=String(box.textContent||'').trim();
- const edited=window.prompt("Edit Teacher's Comment / Note:",current);
- if(edited===null)return;
- const value=edited.trim();
- if(!value){showStatus('Teacher note cannot be empty.',false);return;}
- box.textContent=value;
- markEvaluationUnsaved();
+  const box = document.getElementById('commentPreview');
+  if(!box) return;
+
+  if(box.getAttribute('contenteditable') === 'true'){
+    box.focus();
+    return;
+  }
+
+  teacherNoteEditOriginalHtml = box.innerHTML;
+
+  box.setAttribute('contenteditable','true');
+  box.setAttribute('role','textbox');
+  box.setAttribute('aria-multiline','true');
+  box.classList.add('teacher-note-editing');
+
+  document.getElementById('editTeacherNoteBtn').style.display = 'none';
+  document.getElementById('saveTeacherNoteBtn').style.display = 'inline-flex';
+  document.getElementById('cancelTeacherNoteBtn').style.display = 'inline-flex';
+
+  box.focus();
+
+  const range = document.createRange();
+  range.selectNodeContents(box);
+  range.collapse(false);
+
+  const selection = window.getSelection();
+  if(selection){
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+}
+
+function finishTeacherNoteEdit(){
+  const box = document.getElementById('commentPreview');
+  if(!box) return;
+
+  box.removeAttribute('contenteditable');
+  box.removeAttribute('role');
+  box.removeAttribute('aria-multiline');
+  box.classList.remove('teacher-note-editing');
+
+  document.getElementById('editTeacherNoteBtn').style.display = 'inline-flex';
+  document.getElementById('saveTeacherNoteBtn').style.display = 'none';
+  document.getElementById('cancelTeacherNoteBtn').style.display = 'none';
+}
+
+function saveTeacherNoteEdit(){
+  const box = document.getElementById('commentPreview');
+  if(!box) return;
+
+  const value = String(box.innerText || box.textContent || '')
+    .replace(/\u00a0/g,' ')
+    .trim();
+
+  if(!value){
+    showStatus('Teacher note cannot be empty.',false);
+    box.focus();
+    return;
+  }
+
+  finishTeacherNoteEdit();
+  teacherNoteEditOriginalHtml = null;
+
+  markEvaluationUnsaved();
+
+  showStatus(
+    'Teacher note updated. Click Save Evaluation to permanently save the changes.',
+    true
+  );
+}
+
+function cancelTeacherNoteEdit(){
+  const box = document.getElementById('commentPreview');
+  if(!box) return;
+
+  if(teacherNoteEditOriginalHtml !== null){
+    box.innerHTML = teacherNoteEditOriginalHtml;
+  }
+
+  teacherNoteEditOriginalHtml = null;
+  finishTeacherNoteEdit();
 }
 
 
