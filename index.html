@@ -14417,8 +14417,10 @@ function saAppointmentLessonState(item){
   const start=parseAppointmentDate(item?.date,item?.time);
   const now=Date.now();
   const endMs=start&&!isNaN(start.getTime())?start.getTime()+durationToMinutes(item.duration||'30 Minutes')*60000:NaN;
-  const completed=status==='completed'||status==='cancelled'||status==='canceled'||(Number.isFinite(endMs)&&now>endMs);
-  if(completed)return file?.storage_path?{label:'Lesson Uploaded',kind:'completed'}:{label:'Upload Closed',kind:'closed'};
+  const cancelled=status==='cancelled'||status==='canceled';
+  const completed=status==='completed'||(Number.isFinite(endMs)&&now>endMs);
+  if(cancelled)return {label:'Upload Closed',kind:'closed'};
+  if(completed)return file?.storage_path?{label:'Lesson Uploaded',kind:'completed'}:{label:'Upload File (Late Upload)',kind:'late'};
   if(!file?.storage_path)return {label:'No File uploaded',kind:'missing'};
   if(start&&!isNaN(start.getTime())&&now>=start.getTime()-10*60000)return {label:'Uploaded File – Ready',kind:'ready'};
   return {label:'Uploaded File – Upcoming',kind:'upcoming'};
@@ -14427,12 +14429,15 @@ function saAppointmentLessonCell(item){
   if(String(item.status||'').toLowerCase()==='rescheduled')return '<span class="sa-muted">Historical class</span>';
   const state=saAppointmentLessonState(item);
   const file=item.lessonFile;
-  const isCompleted=state.kind==='completed'||state.kind==='closed';
+  const status=String(item.status||'').trim().toLowerCase();
+  const isCancelled=status==='cancelled'||status==='canceled';
   const isClassDay=String(item.date||'')===getLocalDateString(new Date());
+  const isCompleted=state.kind==='completed'||state.kind==='late'||state.kind==='closed';
   const open=file?.signedUrl?`<a class="sa-btn lesson" href="${saEscape(file.signedUrl)}" target="_blank" rel="noopener noreferrer">Open File</a>`:'';
-const upload=!isCompleted&&isClassDay?`<label class="sa-btn lesson sa-pdf-upload-label">${file?.storage_path?'Replace File':'Upload File'}<input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx" style="display:none" onchange="uploadAppointmentLessonPDF('${saEscape(String(item.id))}',this.files&&this.files[0],this)"></label>`:'';  const availability=!isCompleted&&!isClassDay&&!file?.storage_path?'<small class="sa-muted">Upload available on class day</small>':'';
+  const upload=!isCancelled&&isClassDay?`<label class="sa-btn lesson sa-pdf-upload-label">${file?.storage_path?'Replace File':state.kind==='late'?'Upload File (Late Upload)':'Upload File'}<input type="file" accept=".pdf,.ppt,.pptx,.doc,.docx" style="display:none" onchange="uploadAppointmentLessonPDF('${saEscape(String(item.id))}',this.files&&this.files[0],this)"></label>`:'';
+  const availability=!isCompleted&&!isClassDay&&!file?.storage_path?'<small class="sa-muted">Upload available on class day</small>':'';
   const fileName=file?.file_name?`<small class="sa-muted">${saEscape(file.file_name)}</small>`:'';
-  return `<div class="sa-pdf-cell"><span class="sa-status ${state.kind==='ready'||state.kind==='completed'?'done':state.kind==='missing'||state.kind==='closed'?'wait':''}">${state.label}</span><div class="sa-row-actions">${open}${upload}</div>${availability}${fileName}</div>`;
+  return `<div class="sa-pdf-cell"><span class="sa-status ${state.kind==='ready'||state.kind==='completed'?'done':state.kind==='missing'||state.kind==='closed'||state.kind==='late'?'wait':''}">${state.label}</span><div class="sa-row-actions">${open}${upload}</div>${availability}${fileName}</div>`;
 }
 function saAppointmentClassroomCell(item){
   return '<span class="sa-muted">—</span>';
@@ -14471,9 +14476,17 @@ if(file.size>25*1024*1024){
   if(!currentUser||!supabaseClient){alert('Please sign in again before uploading a lesson PDF.');if(input)input.value='';return;}
   const item=getAppointments().find(a=>String(a.id)===String(appointmentId));
   if(!item){alert('The scheduled class could not be found.');if(input)input.value='';return;}
-  if(String(item.date||'')!==getLocalDateString(new Date())){alert('PDF lesson upload is available only on the scheduled class day. Please upload it on the day of the class.');if(input)input.value='';return;}
-  const classStart=parseAppointmentDate(item.date,item.time);const classEnd=classStart&&!isNaN(classStart.getTime())?classStart.getTime()+durationToMinutes(item.duration||'30 Minutes')*60000:NaN;
-  if(String(item.status||'').toLowerCase()==='completed'||(Number.isFinite(classEnd)&&Date.now()>classEnd)){alert('This class is already completed. PDF lesson upload is now closed.');if(input)input.value='';return;}
+  const appointmentStatus=String(item.status||'').trim().toLowerCase();
+  if(appointmentStatus==='cancelled'||appointmentStatus==='canceled'||appointmentStatus==='rescheduled'){
+    alert('Lesson file upload is not available for cancelled or rescheduled classes.');
+    if(input)input.value='';
+    return;
+  }
+  if(String(item.date||'')!==getLocalDateString(new Date())){
+    alert('Lesson file upload is available only on the scheduled class day. You can still upload after the class ends, as long as it is the same day.');
+    if(input)input.value='';
+    return;
+  }
   const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   let dbAppointmentId=String(item.id||'');
   try{
