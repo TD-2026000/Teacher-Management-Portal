@@ -3307,8 +3307,10 @@ a,
 .sa-card-head{background:#e6fcfd;color:#007f89;padding:13px 15px;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sa-card-body{padding:10px}
 .sa-search{width:100%;padding:10px;border:1px solid #bdebef;border-radius:8px;margin-bottom:9px;box-sizing:border-box}
-.sa-student-list{display:flex;flex-direction:column;gap:7px;max-height:720px;overflow:auto}
-.sa-student{width:100%;display:flex;gap:10px;align-items:center;text-align:left;border:1px solid #d9f4f5;border-radius:9px;background:#fff;padding:10px;cursor:pointer;color:#20344a}
+.sa-student-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;max-height:none;overflow:visible}
+.sa-student{width:100%;min-height:112px;display:flex;flex-direction:column;justify-content:center;gap:9px;align-items:center;text-align:center;border:1px solid #bdebef;border-radius:12px;background:#fff;padding:16px 12px;cursor:pointer;color:#20344a;box-shadow:0 2px 8px rgba(0,125,135,.06);transition:transform .15s,box-shadow .15s}
+.sa-student:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,125,135,.12)}
+.sa-student .sa-student-name{font-size:14px}.sa-student .sa-student-id{font-size:11px}
 .sa-student.active{background:#00c9cf;color:#fff;border-color:#00bfc5}
 .sa-student-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#dff9fa;color:#008c97;font-weight:900;flex-shrink:0}
 .sa-student.active .sa-student-avatar{background:#fff;color:#008c97}
@@ -3344,21 +3346,21 @@ a,
 .appt-week-slot-time{display:block;width:auto;box-sizing:border-box;min-width:0;margin:0;padding:2px 2px 5px;border-radius:0;background:transparent!important;color:#000!important;font-size:11px;font-weight:900;line-height:1.2;text-align:left;white-space:nowrap}
 .appt-week-booking{display:block;width:100%;min-width:0;box-sizing:border-box;border:1px solid #00aeb8;border-left:3px solid #000;border-radius:6px;background:#00dfe5;color:#000;padding:7px;margin:3px 0 0;text-align:left;font-size:10px;line-height:1.3;cursor:pointer;white-space:normal;overflow:hidden;text-overflow:ellipsis}
 .appt-week-booking.completed{border:1px solid #8dbb39;border-left:3px solid #000;background:#c9e879;color:#000}.appt-week-booking strong{display:block;font-size:11px}
-/* Available = white; upcoming scheduled = solid bright cyan; completed = solid yellow-green. */
-.appt-week-cell.has-booking{background:#00dfe5;color:#000}
-.appt-week-cell.has-booking .appt-week-slot-time{background:transparent!important;color:#000!important}
-.appt-week-cell.has-booking .appt-week-booking{border-color:#00aeb8;background:#00dfe5;color:#000}
-.appt-week-cell.has-completed-booking{background:#c9e879;color:#000}
-.appt-week-cell.has-completed-booking .appt-week-slot-time{background:transparent!important;color:#000!important}
-.appt-week-cell.has-completed-booking .appt-week-booking{border-color:#8dbb39;background:#c9e879;color:#000}
-.appt-week-cell.has-completed-booking .appt-week-booking.completed{background:#c9e879;color:#000;border-color:#8dbb39}
+/* Calendar event colors: Upcoming cyan, Completed gray, Absent red, Present light green, Rescheduled light pink. */
+.appt-week-booking.upcoming,.appt-week-cell.has-upcoming-booking{background:#00dfe5;color:#00383a;border-color:#00bfc8}
+.appt-week-booking.completed,.appt-week-cell.has-completed-booking{background:#e2e5e9;color:#374151;border-color:#aeb7c2}
+.appt-week-booking.absent,.appt-week-cell.has-absent-booking{background:#ffd6d6;color:#9f2020;border-color:#ef7777}
+.appt-week-booking.present,.appt-week-cell.has-present-booking{background:#d9f8e5;color:#17633c;border-color:#83d6a4}
+.appt-week-booking.rescheduled,.appt-week-cell.has-rescheduled-booking{background:#ffe1ec;color:#9d315b;border-color:#efa3bf}
+.appt-week-cell.has-upcoming-booking,.appt-week-cell.has-completed-booking,.appt-week-cell.has-absent-booking,.appt-week-cell.has-present-booking,.appt-week-cell.has-rescheduled-booking{color:#000}
+.appt-week-cell.has-upcoming-booking .appt-week-slot-time,.appt-week-cell.has-completed-booking .appt-week-slot-time,.appt-week-cell.has-absent-booking .appt-week-slot-time,.appt-week-cell.has-present-booking .appt-week-slot-time,.appt-week-cell.has-rescheduled-booking .appt-week-slot-time{background:transparent!important;color:#000!important}
 @media(max-width:700px){.appt-week-toolbar{align-items:flex-start}.appt-week-options{width:100%}.appt-week-options input[type=time]{max-width:112px}}
 .student-calendar-overlay{position:fixed;inset:0;z-index:100100;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:18px}.student-calendar-modal{width:min(1100px,96vw);height:min(88vh,900px);overflow:auto;background:#fff;border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.32);padding:18px}.student-calendar-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-18px;background:#fff;padding:4px 0 12px;z-index:2;border-bottom:1px solid #d8eeee;margin-bottom:12px}.student-calendar-modal-head h3{margin:0;color:#00aeb8}.student-calendar-modal-close{border:0;border-radius:8px;padding:8px 12px;background:#e7fbfb;color:#006f75;font-weight:800;cursor:pointer}.student-calendar-modal .appointment-day-detail-footer{display:none!important}.student-calendar-modal .appointment-day-slot-actions,.student-calendar-modal .appointment-slot-actions,.student-calendar-modal button.add-class{display:none!important}.appointment-toolbar-right{display:flex;align-items:flex-end;justify-content:flex-end}.appointment-calendar-open{border:0;border-radius:8px;padding:10px 15px;background:#00cfd2;color:#00383a;font-weight:800;cursor:pointer;white-space:nowrap}@media(max-width:700px){.student-calendar-modal{width:98vw;height:92vh;padding:12px}.appointment-toolbar{gap:10px;flex-wrap:wrap}.appointment-toolbar-right{width:100%;justify-content:flex-end}}
 .sa-reschedule-overlay{position:fixed;inset:0;z-index:100001;background:rgba(15,25,35,.48);display:flex;align-items:center;justify-content:center;padding:16px}.sa-reschedule-modal{width:min(440px,94vw);background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 65px rgba(0,0,0,.3);text-align:center}.sa-reschedule-modal h3{margin:0 0 10px;color:#5b21b6}.sa-reschedule-modal p{font-size:13px;line-height:1.5;color:#475569}.sa-reschedule-actions{display:flex;justify-content:center;gap:10px;margin-top:16px}.sa-reschedule-actions button{border:0;border-radius:8px;padding:10px 14px;font-weight:800;cursor:pointer}.sa-reschedule-cancel{background:#eef2f7;color:#334155}.sa-reschedule-confirm{background:#7c3aed;color:#fff}
 .sa-section-title{font-size:13px;font-weight:900;color:#007f89;padding:3px 0 9px}.sa-section{margin-bottom:14px}.sa-muted{font-size:11px;color:#687782;line-height:1.5}.sa-profile-top{display:flex;gap:11px;align-items:center;padding:12px;background:#f1fcfc;border-radius:9px;margin-bottom:10px}.sa-profile-avatar{width:60px;height:60px;border-radius:50%;border:2px solid #00cdd2;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;color:#00a1a7;background:#fff;flex-shrink:0}.sa-profile-name{font-size:14px;font-weight:900;overflow-wrap:anywhere}.sa-info-list{list-style:none;padding:0;margin:0}.sa-info-list li{padding:7px 2px;border-bottom:1px solid #e6f5f5;font-size:11px;line-height:1.45}.sa-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.sa-stat{border:1px solid #c8f1f3;border-radius:8px;text-align:center;padding:10px 3px}.sa-stat b{font-size:19px;display:block;color:#07536c}.sa-stat span{font-size:9px;color:#647b8c}.sa-empty{padding:22px 12px;text-align:center;color:#718096;font-size:12px}
 .student-appointment-calendar-legacy>summary{cursor:pointer;font-weight:800;color:#007f89;padding:10px;border:1px solid #bdebef;border-radius:8px;background:#f4ffff}
 @media(max-width:1150px){.student-appointment-layout{grid-template-columns:minmax(190px,.75fr) minmax(0,2fr)}.sa-profile-card{grid-column:1/-1}}
-@media(max-width:700px){.student-appointment-layout{grid-template-columns:1fr}.sa-student-list{max-height:260px}.sa-profile-card{grid-column:auto}.sa-card-head{font-size:13px}}
+@media(max-width:700px){.student-appointment-layout{grid-template-columns:1fr}.sa-student-list{max-height:none}.sa-profile-card{grid-column:auto}.sa-card-head{font-size:13px}}
 
 /* STUDENT PROFILE + STUDENT RECORDS: follow the selected global theme. */
 body .student-card,
@@ -6154,10 +6156,11 @@ onclick="if(event.target===this) closeAddStudent()"
       <input id="appointmentSearch" class="appointment-search" type="search" placeholder="Search student name or ID..." oninput="renderAppointments()">
     </div>
     <button type="button" class="primary" style="height:42px;white-space:nowrap" onclick="openAvailableSchedulePreview()">▦ Available Schedule</button>
+    <button type="button" class="appointment-calendar-open" style="height:42px" onclick="toggleAppointmentCalendar()">▦ Calendar</button>
   </div>
 </div>
 
-<div id="appointmentCalendar" class="appointment-week-calendar" style="margin-top:14px"></div>
+<div id="appointmentCalendar" class="appointment-week-calendar" style="display:none;margin-top:14px"></div>
 <div id="studentAppointmentDashboard" class="student-appointment-layout" style="margin-top:14px"></div>
 
 
@@ -14261,16 +14264,38 @@ function renderAppointmentWeek(items){
     for(const d of days){
       const date=getLocalDateString(d);
       const bookings=items.filter(a=>String(a.date||'')===date&&String(a.time||'').slice(0,5)===time).sort((a,b)=>String(a.studentName||'').localeCompare(String(b.studentName||'')));
-      const bookingContent=bookings.map(a=>`<button type="button" class="appt-week-booking ${String(a.status||'').toLowerCase()==='completed'?'completed':''}" onclick="event.stopPropagation();viewAppointmentDetails('${escapeAttr(a.id)}')"><strong>${escapeHtml(getAppointmentDisplayName(a))}</strong>${escapeHtml(a.type||'Regular Class')} · ${escapeHtml(a.status||'Scheduled')}</button>`).join('');
-      const hasCompletedBooking=bookings.some(a=>String(a.status||'').toLowerCase()==='completed');
-      const hasUpcomingBooking=bookings.some(a=>!['completed','cancelled','canceled','deleted','removed','rescheduled'].includes(String(a.status||'').toLowerCase()));
-      const cellClass=hasCompletedBooking?'has-completed-booking':(hasUpcomingBooking?'has-booking':'');
+      const calendarState=a=>{
+        const status=String(a.status||'scheduled').trim().toLowerCase();
+        const attendance=String(a.attendance||'').trim().toLowerCase();
+        if(status==='rescheduled')return 'rescheduled';
+        if(attendance==='absent')return 'absent';
+        if(attendance==='present')return 'present';
+        if(status==='completed')return 'completed';
+        return 'upcoming';
+      };
+      const bookingContent=bookings.map(a=>{
+        const state=calendarState(a);
+        const stateLabel=state==='upcoming'?'Upcoming':state.charAt(0).toUpperCase()+state.slice(1);
+        return `<button type="button" class="appt-week-booking ${state}" onclick="event.stopPropagation();viewAppointmentDetails('${escapeAttr(a.id)}')"><strong>${escapeHtml(getAppointmentDisplayName(a))}</strong>${escapeHtml(a.type||'Regular Class')} · ${stateLabel}</button>`;
+      }).join('');
+      const states=bookings.map(calendarState);
+      const cellState=['absent','present','rescheduled','completed','upcoming'].find(state=>states.includes(state));
+      const cellClass=cellState?`has-${cellState}-booking`:'';
       const content=`<span class="appt-week-slot-time">${escapeHtml(formatAppointmentTime(time))}</span>${bookingContent}`;
       grid+=`<div class="appt-week-cell ${cellClass}" data-date="${date}" data-time="${time}" aria-label="${escapeAttr(date)} ${escapeAttr(formatAppointmentTime(time))}" onclick="openAppointmentModalForDate('${date}')">${content}</div>`;
     }
   }
   grid+='</div>';
   return `<div class="appt-week-toolbar"><div class="appt-week-nav"><button type="button" onclick="moveAppointmentWeek(-1)">‹ Previous Week</button><button type="button" onclick="setAppointmentWeekToday()">Today</button><button type="button" onclick="moveAppointmentWeek(1)">Next Week ›</button><span class="appt-week-title">${title}</span></div><div class="appt-week-options"><label><input type="checkbox" ${appointmentWeekShowAll?'checked':''} onchange="toggleAppointmentWeekAll(this.checked)"> Show All Time Slots</label></div></div><div class="appt-week-scroll">${grid}</div>`;
+}
+function toggleAppointmentCalendar(){
+  const calendar=document.getElementById('appointmentCalendar');
+  const button=document.querySelector('.appointment-calendar-open');
+  if(!calendar)return;
+  const willOpen=calendar.style.display==='none'||!calendar.style.display;
+  calendar.style.display=willOpen?'block':'none';
+  if(button)button.textContent=willOpen?'▦ Hide Calendar':'▦ Calendar';
+  if(willOpen)calendar.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function renderAppointments(){
 const container=document.getElementById('appointmentCalendar');
@@ -14543,10 +14568,16 @@ function renderStudentAppointmentDashboard(){
  const root=document.getElementById('studentAppointmentDashboard'); if(!root)return;
  const students=getActiveUniqueStudents().slice().sort((a,b)=>String(a.nickname||a.name||'').localeCompare(String(b.nickname||b.name||'')));
  if(!students.length){root.innerHTML='<div class="sa-card sa-empty">No students found. Add a student to get started.</div>';return;}
- if(!students.some(s=>String(s.id)===String(window.currentStudentAppointmentBoardId))) window.currentStudentAppointmentBoardId=String(students[0].id);
+ if(!students.some(s=>String(s.id)===String(window.currentStudentAppointmentBoardId))) window.currentStudentAppointmentBoardId='';
  const query=(document.getElementById('appointmentSearch')?.value||'').trim().toLowerCase();
  const visibleStudents=students.filter(st=>!query||`${st.nickname||''} ${st.name||''} ${st.id||''}`.toLowerCase().includes(query));
- const student=students.find(st=>String(st.id)===String(window.currentStudentAppointmentBoardId))||students[0];
+ const selectedStudent=students.find(st=>String(st.id)===String(window.currentStudentAppointmentBoardId));
+ if(!selectedStudent){
+   const cards=visibleStudents.map(st=>`<button type="button" class="sa-student" onclick="selectStudentAppointmentBoard('${String(st.id).replace(/'/g,"\'")}')"><span class="sa-student-avatar">${saEscape(String(st.nickname||st.name||'S').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase())}</span><span><span class="sa-student-name">${saEscape(st.nickname||st.name||'Student')}</span><span class="sa-student-id">ID: ${saEscape(st.id||'—')}</span></span><span class="sa-muted">Click to view class records</span></button>`).join('')||'<div class="sa-empty">No matching students.</div>';
+   root.innerHTML=`<section class="sa-card"><div class="sa-card-head">👥 STUDENT BOARD <span>${visibleStudents.length} students</span></div><div class="sa-card-body"><div class="sa-student-list">${cards}</div></div></section>`;
+   return;
+ }
+ const student=selectedStudent;
  const all=getAppointments().filter(a=>String(a.studentId||a.student_id)===String(student.id)&&!['cancelled','canceled','deleted','removed'].includes(String(a.status||'Scheduled').trim().toLowerCase())).slice().sort((a,b)=>{const da=getAppointmentDateTime(a),db=getAppointmentDateTime(b);return (da?.getTime()||0)-(db?.getTime()||0);});
  const now=Date.now();
  const finished=all.filter(a=>{const dt=getAppointmentDateTime(a);const status=String(a.status||'Scheduled').toLowerCase();return !['rescheduled'].includes(status)&&(status==='completed'||(dt&&dt.getTime()+durationToMinutes(a.duration||student.duration||'30 Minutes')*60000<=now));});
@@ -14580,8 +14611,7 @@ function renderStudentAppointmentDashboard(){
    return `<tr class="${String(a.status||'').toLowerCase()==='rescheduled'?'sa-rescheduled-row':''}"><td>${i+1}</td><td>${saDateLabel(date,time)}${String(a.status||'').toLowerCase()==='rescheduled'?'<span class="sa-rescheduled-note">NOTE: THIS CLASS WAS RESCHEDULED</span>':''}</td><td>${saEscape(dt?dt.toLocaleDateString(undefined,{weekday:'long'}):(a.day||'—'))}</td><td>${saEscape(saAppointmentTimeRange(a,date,time))}</td><td>${saAppointmentLessonCell(a)}</td><td>${actions}</td></tr>`;
  }).join('');
  const schedule=typeof scheduleDataToText==='function'?scheduleDataToText(student.scheduleDetails,student.preferredSchedule,student.duration):(student.preferredSchedule||'—');
- root.innerHTML=`<aside class="sa-card"><div class="sa-card-head">👥 STUDENT BOARD <span>${students.length}</span></div><div class="sa-card-body"><input class="sa-search" type="search" placeholder="Search student..." value="${saEscape(document.getElementById('appointmentSearch')?.value||'')}" oninput="document.getElementById('appointmentSearch').value=this.value;renderStudentAppointmentDashboard()"><div class="sa-student-list">${board}</div></div></aside>
- <div class="sa-main-column"><section class="sa-card sa-section"><div class="sa-card-head sa-centered-heading">PREFERRED CLASS SCHEDULE AND CLASS RECORD <span class="sa-status wait">${all.length} appointments</span></div><div class="sa-card-body"><p class="sa-muted">Upload one PDF lesson for each scheduled class. PDF upload requires the supplied Supabase setup SQL.</p><div class="sa-table-wrap"><table class="sa-table"><thead><tr><th>Class No.</th><th>Date</th><th>Day</th><th>Time</th><th>Upload File Lesson</th><th>Action</th></tr></thead><tbody>${lessonRows(all,'attendance')||'<tr><td colspan="6" class="sa-empty">No classes booked for this student yet.</td></tr>'}</tbody></table></div><div style="display:flex;justify-content:center;margin:16px 0 8px">${all.some(a=>String(a.type||'Regular Class').toLowerCase()==='regular class'&&!['cancelled','canceled','deleted','removed','rescheduled'].includes(String(a.status||'').toLowerCase())&&(!a.packageId||String(a.packageId)===String(p.currentPackage?.id||student.currentPackageId||'')))?`<button type="button" class="sa-btn lesson" style="min-width:180px;padding:12px 20px;font-size:14px" onclick="openManualIndividualClass('${String(student.id).replace(/'/g,"\'")}')">＋ Add Individual Class</button>`:`<button type="button" class="sa-btn lesson" style="min-width:220px;padding:12px 20px;font-size:14px" onclick="confirmGenerateStudentClassSchedule('${saEscape(String(student.id))}')">＋ Generate Class Schedule</button>`}</div><p class="sa-muted">${all.some(a=>String(a.type||'Regular Class').toLowerCase()==='regular class'&&!['cancelled','canceled','deleted','removed','rescheduled'].includes(String(a.status||'').toLowerCase())&&(!a.packageId||String(a.packageId)===String(p.currentPackage?.id||student.currentPackageId||'')))?'Use Add Individual Class to add an extra class one at a time. After a class ends, mark Present or Absent. For Present classes, use Evaluate to save the evaluation.':'Generate the purchased and free/bonus class records from the student’s saved preferred days and times. After the schedule is generated, use Add Individual Class only when you need an extra class.'}</p></div></section>
+ root.innerHTML=`<div class="sa-main-column" style="grid-column:1/3"><button type="button" class="sa-btn view" style="margin:0 0 10px;padding:9px 14px" onclick="showStudentAppointmentBoard()">← Back to Student Board</button><section class="sa-card sa-section"><div class="sa-card-head sa-centered-heading">${saEscape(student.nickname||student.name||'STUDENT')} · PREFERRED CLASS SCHEDULE AND CLASS RECORD <span class="sa-status wait">${all.length} appointments</span></div><div class="sa-card-body"><p class="sa-muted">Upload one PDF lesson for each scheduled class. PDF upload requires the supplied Supabase setup SQL.</p><div class="sa-table-wrap"><table class="sa-table"><thead><tr><th>Class No.</th><th>Date</th><th>Day</th><th>Time</th><th>Upload File Lesson</th><th>Action</th></tr></thead><tbody>${lessonRows(all,'attendance')||'<tr><td colspan="6" class="sa-empty">No classes booked for this student yet.</td></tr>'}</tbody></table></div><div style="display:flex;justify-content:center;margin:16px 0 8px">${all.some(a=>String(a.type||'Regular Class').toLowerCase()==='regular class'&&!['cancelled','canceled','deleted','removed','rescheduled'].includes(String(a.status||'').toLowerCase())&&(!a.packageId||String(a.packageId)===String(p.currentPackage?.id||student.currentPackageId||'')))?`<button type="button" class="sa-btn lesson" style="min-width:180px;padding:12px 20px;font-size:14px" onclick="openManualIndividualClass('${String(student.id).replace(/'/g,"\'")}')">＋ Add Individual Class</button>`:`<button type="button" class="sa-btn lesson" style="min-width:220px;padding:12px 20px;font-size:14px" onclick="confirmGenerateStudentClassSchedule('${saEscape(String(student.id))}')">＋ Generate Class Schedule</button>`}</div><p class="sa-muted">${all.some(a=>String(a.type||'Regular Class').toLowerCase()==='regular class'&&!['cancelled','canceled','deleted','removed','rescheduled'].includes(String(a.status||'').toLowerCase())&&(!a.packageId||String(a.packageId)===String(p.currentPackage?.id||student.currentPackageId||'')))?'Use Add Individual Class to add an extra class one at a time. After a class ends, mark Present or Absent. For Present classes, use Evaluate to save the evaluation.':'Generate the purchased and free/bonus class records from the student’s saved preferred days and times. After the schedule is generated, use Add Individual Class only when you need an extra class.'}</p></div></section>
  </div>
  <aside class="sa-card sa-profile-card"><div class="sa-card-head">STUDENT INFORMATION</div><div class="sa-card-body"><div class="sa-profile-top"><div class="sa-profile-avatar">${saEscape(String(student.nickname||student.name||'S').split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase())}</div><div><div class="sa-profile-name">${saEscape(student.nickname||student.name||'Student')}</div><div class="sa-muted">ID: ${saEscape(student.id||'—')}</div></div></div><ul class="sa-info-list"><li><b>Full Name:</b> ${saEscape(student.name||'—')}</li><li><b>Age:</b> ${saEscape(student.age||'—')}</li><li><b>Country:</b> ${saEscape(student.country||'—')}</li><li><b>English Level:</b> ${saEscape(student.level||'—')}</li><li><b>Parent / Guardian:</b> ${saEscape(student.parentName||'—')}</li><li><b>Parent Email:</b> ${saEscape(student.email||'—')}</li><li><b>Duration:</b> ${saEscape(student.duration||'30 Minutes')}</li><li><b>Preferred Schedule:</b><ul class="sa-preferred-bullets">${(typeof getPreferredScheduleLines==='function'?getPreferredScheduleLines(student):String(schedule||'—').split(/\n|;|\s*\|\s*/).filter(Boolean)).map(line=>`<li>${saEscape(line.replace(/^\s*[-•]\s*/,''))}</li>`).join('')||'<li>Not set</li>'}</ul></li><li><b>Booking Mode:</b> ${saEscape(student.bookingMode||'Preferred schedule')}</li></ul><div class="sa-summary-grid"><div class="sa-stat"><b>${Number(p.purchased||0)}</b><span>Purchased</span></div><div class="sa-stat"><b>${total}</b><span>Total Lesson</span></div><div class="sa-stat"><b>${Number(p.completed||0)}</b><span>Completed</span></div><div class="sa-stat"><b>${remaining}</b><span>Remaining</span></div><div class="sa-stat"><b>${bonus}</b><span>Free/Bonus</span></div><div class="sa-stat"><b>${additional}</b><span>Additional</span></div></div><button type="button" class="sa-btn lesson" style="width:100%;margin:10px 0 0" onclick="openStudentProfile('${String(student.id).replace(/'/g,"\'")}');setTimeout(()=>openRenewPackage('${String(student.id).replace(/'/g,"\'")}'),80)">Renew Classes</button><button type="button" class="sa-btn view" style="width:100%;margin:8px 0 0" onclick="openStudentProfile('${String(student.id).replace(/'/g,"\'")}')">Open Full Student Profile</button></div></aside>`;
 }
@@ -15125,6 +15155,7 @@ function editAppointmentTime(id){
   };
 }
 function selectStudentAppointmentBoard(id){window.currentStudentAppointmentBoardId=String(id);renderStudentAppointmentDashboard();if(document.getElementById('studentAppointmentCalendarModal'))renderStudentCalendarModal();}
+function showStudentAppointmentBoard(){window.currentStudentAppointmentBoardId='';renderStudentAppointmentDashboard();}
 
 
 function autoCompleteFinishedAppointments(){
