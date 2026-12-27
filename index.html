@@ -2237,7 +2237,13 @@ button.secondary,
 .student-sort-menu button:hover{background:#eefafa}
 .student-section-heading{margin-top:18px;font-weight:900;font-size:15px;letter-spacing:.4px}
 .completed-heading{margin-top:30px}
-.student-card-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px}
+.student-card-list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch;gap:12px;width:100%;max-width:100%;overflow:visible;padding:4px 2px 12px;box-sizing:border-box}
+.student-card-list>.student-card{width:100%;min-width:0;min-height:155px;padding:12px 8px;border-radius:12px;box-sizing:border-box}
+.student-card-list>.student-card .student-avatar-circle{width:58px;height:58px;max-width:100%;font-size:20px;border-width:2px}
+.student-card-list>.student-card .student-card-top{gap:6px}
+.student-card-list>.student-card .student-card-name{font-size:14px}
+.student-card-list>.student-card .student-card-id{font-size:10px;overflow-wrap:anywhere}
+.student-card-list>.student-card .student-status-badge{font-size:10px}
 .student-card{border:1px solid #ddd;border-radius:16px;background:#fff;padding:18px 14px;box-shadow:0 3px 12px rgba(0,0,0,.07);cursor:pointer;text-align:center;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;min-height:245px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
 .student-card:hover{transform:translateY(-2px);box-shadow:0 7px 20px rgba(0,0,0,.11);border-color:#00bfc0}
 .student-card-top{display:flex;flex-direction:column;align-items:center;gap:9px;width:100%}
@@ -2369,7 +2375,7 @@ body .student-profile-custom-field-box label{
 .student-class-table th,.student-class-table td{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}
 .student-class-table th{background:#f3f3f3;font-weight:900}
 @media(max-width:900px){.student-profile-landscape{grid-template-columns:1fr}.student-profile-side{display:flex;align-items:center;text-align:left;gap:15px}.student-profile-avatar{margin:0;width:100px;height:100px}.student-profile-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.student-card-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.student-card{padding:14px 8px;min-height:220px}.student-avatar-circle{width:85px;height:85px}.student-profile-info-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.student-card-list{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;overflow:visible}.student-card-list>.student-card{width:100%;min-width:0;min-height:120px;padding:8px 3px}.student-card-list>.student-card .student-avatar-circle{width:clamp(22px,7vw,54px);height:clamp(22px,7vw,54px);font-size:clamp(10px,3vw,18px)}.student-card-list>.student-card .student-card-name{font-size:clamp(8px,2.5vw,12px)}.student-card-list>.student-card .student-card-id{font-size:clamp(6px,1.8vw,9px)}.student-profile-info-grid{grid-template-columns:1fr}}
 .student-add-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .student-add-grid .full{grid-column:1/-1}
 .schedule-checks{display:flex;gap:8px;flex-wrap:wrap}
