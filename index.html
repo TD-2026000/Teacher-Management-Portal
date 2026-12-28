@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=ABeeZee:wght@400;600;700&family=Abril+Fatface&family=Anton&family=Archivo:wght@400;600;700&family=Barlow:wght@400;600;700&family=Bebas+Neue:wght@400;600;700&family=Bangers&family=Cabin:wght@400;600;700&family=Caveat:wght@400;600;700&family=Cinzel:wght@400;600;700&family=Comfortaa:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=Crimson+Text:wght@400;600;700&family=Dancing+Script:wght@400;600;700&family=DM+Sans:wght@400;600;700&family=Exo+2:wght@400;600;700&family=Fira+Sans:wght@400;600;700&family=Great+Vibes&family=Indie+Flower&family=Inter:wght@400;600;700&family=Josefin+Sans:wght@400;600;700&family=Karla:wght@400;600;700&family=Lato:wght@400;600;700&family=Lexend:wght@400;600;700&family=Libre+Baskerville:wght@400;600;700&family=Lobster&family=Manrope:wght@400;600;700&family=Merriweather:wght@400;600;700&family=Montserrat:wght@400;600;700&family=Mulish:wght@400;600;700&family=Nunito:wght@400;600;700&family=Nunito+Sans:wght@400;600;700&family=Open+Sans:wght@400;600;700&family=Oswald:wght@400;600;700&family=Outfit:wght@400;600;700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@400;600;700&family=Poppins:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Righteous&family=Roboto:wght@400;600;700&family=Roboto+Slab:wght@400;600;700&family=Rubik:wght@400;600;700&family=Sora:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&family=Ubuntu:wght@400;600;700&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Es-Kool | Teacher and Student Portal</title>
+<title>Es-Kool</title>
 
 <style>
 *{box-sizing:border-box}
@@ -5208,6 +5208,39 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
 }
 </style>
 
+
+<style id="sa-student-board-final-layout">
+/* Student Appointment board only: preserve the original Student Info cards. */
+.student-appointment-layout:has(> .sa-card:only-child){
+  grid-template-columns:minmax(0,1fr)!important;
+}
+.sa-student-list{
+  display:grid!important;
+  grid-template-columns:repeat(7,minmax(0,1fr))!important;
+  gap:12px!important; width:100%!important; max-height:none!important; overflow:visible!important;
+}
+/* Match the clean Student Info card appearance without changing Student Info itself. */
+.sa-student-list>.sa-student{
+  width:100%!important; min-width:0!important; min-height:155px!important;
+  box-sizing:border-box!important; padding:14px 8px!important;
+  border:1px solid #ddd!important; border-radius:16px!important;
+  background:#fff!important; color:#20344a!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.07)!important;
+  display:flex!important; flex-direction:column!important;
+  align-items:center!important; justify-content:center!important; gap:8px!important;
+  text-align:center!important; cursor:pointer!important;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease!important;
+}
+.sa-student-list>.sa-student:hover{transform:translateY(-2px)!important;box-shadow:0 7px 20px rgba(0,0,0,.10)!important;border-color:#b9dfe2!important}
+.sa-student-list>.sa-student.active{background:#fff!important;color:#20344a!important;border:2px solid #00bfc5!important;box-shadow:0 0 0 3px rgba(0,191,197,.12)!important}
+.sa-student-list .sa-student-avatar{width:58px!important;height:58px!important;min-width:58px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#e9eeee!important;border:2px solid #cfd6d6!important;color:#333!important;font-size:18px!important;font-weight:800!important;flex-shrink:0!important}
+.sa-student-list>.sa-student.active .sa-student-avatar{background:#e9eeee!important;color:#333!important;border-color:#00bfc5!important}
+.sa-student-list .sa-student-name{font-size:14px!important;font-weight:800!important;color:#20344a!important;display:block!important;overflow-wrap:anywhere!important}
+.sa-student-list .sa-student-id{font-size:10px!important;color:#666!important;opacity:1!important;display:block!important;margin-top:3px!important;overflow-wrap:anywhere!important}
+@media(min-width:1600px){.sa-student-list{grid-template-columns:repeat(10,minmax(0,1fr))!important}}
+@media(max-width:900px){.sa-student-list{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important}}
+@media(max-width:560px){.sa-student-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.sa-student-list>.sa-student{min-height:135px!important}}
+</style>
 </head>
 
 <body>
