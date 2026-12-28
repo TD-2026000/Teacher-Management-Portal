@@ -10200,6 +10200,9 @@ async function studentPortalLogout(){
   if(error) alert('Unable to log out right now: '+error.message);
 }
 
+// Initialize before auth callbacks can navigate to protected pages.
+const SUBSCRIPTION_PROTECTED_PAGES = new Set(['student','evaluation','appointment','contract','payment','lessonMaterials']);
+
 function handleSignedIn(user){
   if(isStudentPortalUser(user)){
     currentUser=user;
@@ -11012,7 +11015,7 @@ function showSubscriptionLockedFeatureModal(requestedPage=''){
    PAGE NAVIGATION
 ========================================================= */
 
-const SUBSCRIPTION_PROTECTED_PAGES = new Set(['student','evaluation','appointment','contract','payment','lessonMaterials']);
+
 
 function updateSubscriptionLockedNavigation(){
   const locked = !!(currentUser && portalSubscriptionCheckComplete && !portalSubscriptionUnlocked && !portalTemporaryUnlockUntilVerification);
