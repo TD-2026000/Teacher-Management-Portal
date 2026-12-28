@@ -7921,6 +7921,8 @@ Confirm Delete
 // The appointment helpers are defined later in this script but may be
 // called during the initial Supabase session restoration.
 let appointmentMemoryFallback=null;
+let dashboardShowAllClasses=false;
+let dashboardShowAllCompleted=false;
 
 /* =========================================================
    CONFIGURATION
@@ -15682,8 +15684,6 @@ if(!isNaN(d.getTime())) return d;
 return null;
 }
 
-let dashboardShowAllClasses=false;
-let dashboardShowAllCompleted=false;
 
 function toggleDashboardAllClasses(){
   dashboardShowAllClasses=!dashboardShowAllClasses;
