@@ -7923,6 +7923,10 @@ Confirm Delete
 let appointmentMemoryFallback=null;
 let dashboardShowAllClasses=false;
 let dashboardShowAllCompleted=false;
+// Evaluation state must exist before auth restoration can render dashboard pages.
+let currentEvaluationAppointmentId='';
+let evaluationEntryMode='dashboard';
+let evaluationAiManualEditStarted=false;
 
 /* =========================================================
    CONFIGURATION
@@ -16861,9 +16865,6 @@ function renderStudents(){
    STUDENT SELECT
 ========================================================= */
 
-let currentEvaluationAppointmentId='';
-let evaluationEntryMode='dashboard';
-
 function setEvaluationQueueVisibility(show){
   const queue=document.getElementById('evaluationPendingQueue');
   const section=queue?.closest('.section');
@@ -17042,7 +17043,6 @@ function selectStudent(){
 /* =========================================================
    PDF AI EVALUATION SUGGESTIONS
 ========================================================= */
-let evaluationAiManualEditStarted=false;
 const evaluationAiFieldIds=[
   'learnedVocabulary','learnedSentences','learnedQuestionsAnswers',
   'practiceVocabulary','practiceSentences','practiceQuestionsAnswers'
