@@ -5268,7 +5268,21 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
 <div id="loginPanel">
 
 <h2>Login</h2>
-<p class="account-choice-subtitle">Sign in to your Es-Kool account</p>
+<p class="account-choice-subtitle">Choose your account type to continue</p>
+
+<div class="account-choice-grid login-account-choice-grid" role="group" aria-label="Choose login account type">
+  <button type="button" class="account-choice-card" data-login-account-type="teacher" aria-pressed="false" onclick="selectLoginAccountType('teacher',this)">
+    <span class="account-choice-icon" aria-hidden="true">🎓</span>
+    <span class="account-choice-name">TEACHER LOGIN</span>
+    <span class="account-choice-description">Sign in to your Teacher Portal</span>
+  </button>
+  <button type="button" class="account-choice-card" data-login-account-type="student" aria-pressed="false" onclick="selectLoginAccountType('student',this)">
+    <span class="account-choice-icon" aria-hidden="true">📚</span>
+    <span class="account-choice-name">STUDENT LOGIN</span>
+    <span class="account-choice-description">Sign in to your Student Portal</span>
+  </button>
+</div>
+<p id="loginAccountTypeNotice" class="account-choice-subtitle" aria-live="polite">Choose whether you are logging in as a Teacher or Student.</p>
 
 <label>Email</label>
 
@@ -5315,6 +5329,7 @@ Forgot Password?
 id="loginBtn"
 type="button"
 class="primary auth-btn"
+disabled
 >
 Login
 </button>
@@ -8686,7 +8701,7 @@ JSON.stringify(data)
 ========================================================= */
 
 let selectedAccountType='teacher';
-let selectedLoginAccountType='teacher';
+let selectedLoginAccountType=null;
 function selectLoginAccountType(type,button){
   selectedLoginAccountType=type;
   document.querySelectorAll('[data-login-account-type]').forEach(card=>{
@@ -8719,10 +8734,10 @@ function continueAccountChoice(){
 function showAuthPanel(panel){
 
 if(panel==='login'){
-  selectedLoginAccountType='teacher';
+  selectedLoginAccountType=null;
   document.querySelectorAll('[data-login-account-type]').forEach(card=>{card.classList.remove('selected');card.setAttribute('aria-pressed','false');});
-  const loginButton=document.getElementById('loginBtn'); if(loginButton) loginButton.disabled=false;
-  const notice=document.getElementById('loginAccountTypeNotice'); if(notice) notice.textContent='Please choose Teacher Login or Student Login.';
+  const loginButton=document.getElementById('loginBtn'); if(loginButton) loginButton.disabled=true;
+  const notice=document.getElementById('loginAccountTypeNotice'); if(notice) notice.textContent='Choose whether you are logging in as a Teacher or Student.';
 }
 document.getElementById('loginPanel')
 .classList.toggle('hidden',panel!=='login');
@@ -8829,7 +8844,8 @@ button.setAttribute(
 async function loginTeacher(){
   const email=document.getElementById('loginEmail').value.trim();
   const password=document.getElementById('loginPassword').value;
-    if(!email) return showAuthMessage('Please enter your email.');
+  if(!selectedLoginAccountType) return showAuthMessage('Please choose Teacher Login or Student Login first.');
+  if(!email) return showAuthMessage('Please enter your email.');
   if(!password) return showAuthMessage('Please enter your password.');
 
   setAuthBusy('loginBtn',true,'Login');
@@ -8839,8 +8855,6 @@ async function loginTeacher(){
     const user=data?.user;
     if(!user) throw new Error('Login could not be completed. Please try again.');
 
-    // This client-side check is an additional guard. Supabase Email Confirmations
-    // must ALSO be enabled in Authentication settings to enforce verification server-side.
     if(!user.email_confirmed_at && !user.confirmed_at){
       await supabaseClient.auth.signOut();
       pendingVerificationEmail=email;
@@ -8849,7 +8863,16 @@ async function loginTeacher(){
       return;
     }
 
-    // Teacher and Student accounts use the same secure Supabase login.
+    const actualType=String(user.app_metadata?.account_type||user.user_metadata?.account_type||'teacher').toLowerCase();
+    if(actualType!==selectedLoginAccountType){
+      await supabaseClient.auth.signOut();
+      showAuthMessage(selectedLoginAccountType==='student'
+        ? 'This is not a Student account. Please choose Teacher Login or use your Student account.'
+        : 'This is not a Teacher account. Please choose Student Login or use your Teacher account.');
+      return;
+    }
+
+    await handleSignedIn(user);
   }catch(error){
     const msg=String(error?.message||'Login failed.');
     if(/email not confirmed|email_not_confirmed/i.test(msg)){
