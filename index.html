@@ -5268,21 +5268,7 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
 <div id="loginPanel">
 
 <h2>Login</h2>
-<p class="account-choice-subtitle">Choose your account type to continue</p>
-
-<div class="account-choice-grid login-account-choice-grid" role="group" aria-label="Choose login account type">
-  <button type="button" class="account-choice-card" data-login-account-type="teacher" aria-pressed="false" onclick="selectLoginAccountType('teacher',this)">
-    <span class="account-choice-icon" aria-hidden="true">🎓</span>
-    <span class="account-choice-name">TEACHER LOGIN</span>
-    <span class="account-choice-description">Sign in to your Teacher Portal</span>
-  </button>
-  <button type="button" class="account-choice-card" data-login-account-type="student" aria-pressed="false" onclick="selectLoginAccountType('student',this)">
-    <span class="account-choice-icon" aria-hidden="true">📚</span>
-    <span class="account-choice-name">STUDENT LOGIN</span>
-    <span class="account-choice-description">Sign in to your Student Portal</span>
-  </button>
-</div>
-<p id="loginAccountTypeNotice" class="account-choice-subtitle" aria-live="polite">Choose whether you are logging in as a Teacher or Student.</p>
+<p class="account-choice-subtitle">Sign in to your Teacher Portal</p>
 
 <label>Email</label>
 
@@ -5339,7 +5325,7 @@ Don't have an account?
 
 <button
 type="button"
-onclick="showAuthPanel('accountChoice')"
+onclick="showAuthPanel('signup')"
 >
 Create Account
 </button>
@@ -5349,7 +5335,7 @@ Create Account
 </div>
 
 
-<div id="accountChoicePanel" class="hidden">
+<div id="accountChoicePanel" class="hidden" style="display:none!important">
 
 <h2 class="account-choice-heading">Create Account</h2>
 <p class="account-choice-subtitle">Choose your account type</p>
@@ -5461,8 +5447,18 @@ Login
 </div>
 
 
+<div id="verifyPanel" class="hidden">
 
-<div id="studentSignupPanel" class="hidden">
+<h2>Verify Your Email</h2>
+<p style="font-size:14px;line-height:1.5;margin-top:0">Enter the 6-digit verification code sent to <b id="verifyEmailText">your email</b>.</p>
+<label for="emailOtpInput">6-Digit Email Code</label>
+<input id="emailOtpInput" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code" style="text-align:center;letter-spacing:8px;font-size:22px;font-weight:800">
+<button id="verifyOtpBtn" type="button" class="primary auth-btn" onclick="verifySignupOtp()">Verify Email</button>
+<button id="resendBtn" type="button" class="secondary auth-btn">Resend Code</button>
+<div class="auth-switch"><button type="button" onclick="showAuthPanel('login')">Back to Login</button></div>
+</div>
+
+<div id="studentSignupPanel" class="hidden" style="display:none!important">
 
 <h2>Create Student Account</h2>
 
@@ -5495,13 +5491,6 @@ Login
   Already have an account? <button type="button" onclick="showAuthPanel('login')">Login</button>
 </div>
 
-</div>
-
-<div id="verifyPanel" class="hidden">
-  <h2>Confirm Your Email</h2>
-  <p style="font-size:14px;line-height:1.5">Open the confirmation link sent to your email address. After confirming, return to Es-Kool and log in.</p>
-  <button id="resendBtn" type="button" class="secondary auth-btn">Resend Confirmation Link</button>
-  <div class="auth-switch"><button type="button" onclick="showAuthPanel('login')">Back to Login</button></div>
 </div>
 
 <div id="forgotPanel" class="hidden">
@@ -5867,29 +5856,6 @@ Evaluation
   </div>
 </div>
 
-
-<style id="eskool-teacher-student-connections-style">
-#teacherConnectionsModal{position:fixed;inset:0;background:rgba(12,24,32,.62);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
-#teacherConnectionsModal .modal-content{background:var(--card-bg,#fff);color:var(--text-color,#17343a);border:1px solid var(--border-color,#dce6e8);border-radius:16px;padding:22px;box-shadow:0 18px 55px rgba(0,0,0,.24)}
-#teacherConnectionsModal input,#teacherConnectionsModal select{box-sizing:border-box;min-height:42px;padding:9px 11px;border:1px solid var(--border-color,#cbdadd);border-radius:9px;background:var(--input-bg,#fff);color:inherit}
-@media(max-width:600px){#teacherConnectionsModal{padding:8px}#teacherConnectionsModal .modal-content{padding:15px!important}}
-</style>
-
-<!-- TEACHER / STUDENT CONNECTIONS -->
-<div id="teacherConnectionsModal" class="modal-overlay" style="display:none;z-index:10050" onclick="if(event.target===this)closeTeacherConnections()">
-  <div class="modal-content" style="width:min(760px,94vw);max-height:86vh;overflow:auto">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 style="margin:0">Student Connections</h2><button type="button" class="secondary" onclick="closeTeacherConnections()">Close</button></div>
-    <p style="color:var(--muted,#667);font-size:13px">Create an invitation for one of your existing student records, then approve the student's request after they accept it.</p>
-    <label for="teacherInviteStudentSelect">Choose Student</label>
-    <select id="teacherInviteStudentSelect" style="width:100%;margin:6px 0 10px"></select>
-    <button type="button" class="primary" onclick="createTeacherInvitation()">Generate Invitation Code & Link</button>
-    <div id="teacherInviteResult" style="margin-top:12px"></div>
-    <hr style="margin:18px 0;border:0;border-top:1px solid var(--border,#ddd)">
-    <h3>Connection Requests</h3>
-    <div id="teacherConnectionRequests"><div class="student-portal-empty">Loading requests…</div></div>
-  </div>
-</div>
-
 <!-- DASHBOARD -->
 
 <div id="dashboardPage" class="page active">
@@ -5897,7 +5863,6 @@ Evaluation
 <h2 style="margin-top:0">
 Dashboard
 </h2>
-<div style="display:flex;justify-content:flex-end;margin:-4px 0 16px"><button type="button" class="primary" onclick="openTeacherConnections()">👥 Manage Student Connections</button></div>
 
 <div id="temporaryPaymentDashboardNotice" role="status" aria-live="polite" style="display:none;margin:0 0 18px;padding:13px 16px;border:1px solid #f2b8b5;border-left:5px solid #e57373;border-radius:12px;background:#fff1f0;color:#8f2925;box-shadow:0 3px 10px rgba(180,45,45,.06);">
   <div style="display:flex;align-items:flex-start;gap:10px;">
@@ -7917,17 +7882,6 @@ Confirm Delete
 
 <script>
 
-// Declare this before initAuth() can trigger dashboard rendering.
-// The appointment helpers are defined later in this script but may be
-// called during the initial Supabase session restoration.
-let appointmentMemoryFallback=null;
-let dashboardShowAllClasses=false;
-let dashboardShowAllCompleted=false;
-// Evaluation state must exist before auth restoration can render dashboard pages.
-let currentEvaluationAppointmentId='';
-let evaluationEntryMode='dashboard';
-let evaluationAiManualEditStarted=false;
-
 /* =========================================================
    CONFIGURATION
 ========================================================= */
@@ -7944,6 +7898,20 @@ const SUPABASE_PUBLISHABLE_KEY=
 
 const SUPABASE_REDIRECT_URL=
 'https://td-2026000.github.io/Teacher-Management-Portal/';
+
+/* =========================================================
+   SHARED STARTUP STATE — DECLARED BEFORE AUTH / DASHBOARD USE
+   These are the original variables, consolidated only to prevent
+   temporal-dead-zone initialization errors.
+========================================================= */
+const SUBSCRIPTION_PROTECTED_PAGES = new Set(['student','evaluation','appointment','contract','payment','lessonMaterials']);
+let appointmentMemoryFallback=null;
+let dashboardShowAllClasses=false;
+let dashboardShowAllCompleted=false;
+let currentEvaluationAppointmentId='';
+let evaluationEntryMode='dashboard';
+let evaluationAiManualEditStarted=false;
+
 
 /* Keep Supabase authentication sessions outside localStorage.
    Student/evaluation records can fill the browser's localStorage quota.
@@ -8711,7 +8679,7 @@ JSON.stringify(data)
 ========================================================= */
 
 let selectedAccountType='teacher';
-let selectedLoginAccountType=null;
+let selectedLoginAccountType='teacher';
 function selectLoginAccountType(type,button){
   selectedLoginAccountType=type;
   document.querySelectorAll('[data-login-account-type]').forEach(card=>{
@@ -8720,8 +8688,7 @@ function selectLoginAccountType(type,button){
     card.setAttribute('aria-pressed',active?'true':'false');
   });
   const notice=document.getElementById('loginAccountTypeNotice');
-  if(notice){notice.textContent=type==='student'?'Student Portal selected.':'Teacher Portal selected.';notice.style.color='';}
-  document.querySelectorAll('[data-login-account-type]').forEach(card=>card.classList.remove('auth-choice-required'));
+  if(notice) notice.textContent=type==='student'?'Student Portal selected.':'Teacher Portal selected.';
   const loginButton=document.getElementById('loginBtn');
   if(loginButton) loginButton.disabled=false;
 }
@@ -8743,12 +8710,12 @@ function continueAccountChoice(){
 }
 
 function showAuthPanel(panel){
-
+if(panel==='accountChoice')panel='signup';
 if(panel==='login'){
-  selectedLoginAccountType=null;
+  selectedLoginAccountType='teacher';
   document.querySelectorAll('[data-login-account-type]').forEach(card=>{card.classList.remove('selected');card.setAttribute('aria-pressed','false');});
   const loginButton=document.getElementById('loginBtn'); if(loginButton) loginButton.disabled=false;
-  const notice=document.getElementById('loginAccountTypeNotice'); if(notice) notice.textContent='Choose whether you are logging in as a Teacher or Student.';
+  const notice=document.getElementById('loginAccountTypeNotice'); if(notice) notice.textContent='Please choose Teacher Login or Student Login.';
 }
 document.getElementById('loginPanel')
 .classList.toggle('hidden',panel!=='login');
@@ -8855,14 +8822,7 @@ button.setAttribute(
 async function loginTeacher(){
   const email=document.getElementById('loginEmail').value.trim();
   const password=document.getElementById('loginPassword').value;
-  if(!selectedLoginAccountType){
-    const notice=document.getElementById('loginAccountTypeNotice');
-    if(notice){notice.textContent='Please select Teacher Login or Student Login first before clicking Login.';notice.style.color='#c0392b';}
-    showAuthMessage('Please select whether you are a Teacher or Student first, then click Login.');
-    document.querySelectorAll('[data-login-account-type]').forEach(card=>card.classList.add('auth-choice-required'));
-    return;
-  }
-  if(!email) return showAuthMessage('Please enter your email.');
+    if(!email) return showAuthMessage('Please enter your email.');
   if(!password) return showAuthMessage('Please enter your password.');
 
   setAuthBusy('loginBtn',true,'Login');
@@ -8872,6 +8832,8 @@ async function loginTeacher(){
     const user=data?.user;
     if(!user) throw new Error('Login could not be completed. Please try again.');
 
+    // This client-side check is an additional guard. Supabase Email Confirmations
+    // must ALSO be enabled in Authentication settings to enforce verification server-side.
     if(!user.email_confirmed_at && !user.confirmed_at){
       await supabaseClient.auth.signOut();
       pendingVerificationEmail=email;
@@ -8880,16 +8842,13 @@ async function loginTeacher(){
       return;
     }
 
-    const actualType=String(user.app_metadata?.account_type||user.user_metadata?.account_type||'teacher').toLowerCase();
-    if(actualType!==selectedLoginAccountType){
+    const actualType=String(user.app_metadata?.account_type||user.user_metadata?.account_type||'').toLowerCase();
+    if(actualType==='student'){
       await supabaseClient.auth.signOut();
-      showAuthMessage(selectedLoginAccountType==='student'
-        ? 'This is not a Student account. Please choose Teacher Login or use your Student account.'
-        : 'This is not a Teacher account. Please choose Student Login or use your Teacher account.');
+      showAuthMessage('Student Portal access is currently paused. Please use a Teacher account.');
       return;
     }
-
-    await handleSignedIn(user);
+    // Existing teacher accounts without account_type remain compatible.
   }catch(error){
     const msg=String(error?.message||'Login failed.');
     if(/email not confirmed|email_not_confirmed/i.test(msg)){
@@ -8936,7 +8895,7 @@ async function createTeacherAccount(){
 }
 
 /* =========================================================
-   CREATE STUDENT ACCOUNT (EMAIL CONFIRMATION LINK)
+   CREATE STUDENT ACCOUNT (6-DIGIT EMAIL OTP)
 ========================================================= */
 async function createStudentAccount(){
   const fullName=document.getElementById('studentSignupFullName').value.trim();
@@ -8947,25 +8906,61 @@ async function createStudentAccount(){
   if(!fullName) return showAuthMessage('Please enter your full name.');
   if(!nickname) return showAuthMessage('Please enter your nickname.');
   if(!email) return showAuthMessage('Please enter your email address.');
-  if(password.length<6) return showAuthMessage('Passwords must contain at least 6 characters.');
+  if(password.length<6) return showAuthMessage('Password must be at least 6 characters.');
   if(password!==confirm) return showAuthMessage('Passwords do not match.');
   setAuthBusy('studentSignupBtn',true,'Create Student Account');
   try{
-    const inviteCode=new URLSearchParams(window.location.search).get('invite')||'';
-    const redirectUrl=SUPABASE_REDIRECT_URL+(inviteCode?'?invite='+encodeURIComponent(inviteCode):'');
     const {data,error}=await supabaseClient.auth.signUp({
       email,password,
-      options:{data:{full_name:fullName,nickname,account_type:'student'},emailRedirectTo:redirectUrl}
+      options:{data:{full_name:fullName,nickname,account_type:'student'}}
     });
     if(error) throw error;
     if(data?.session) await supabaseClient.auth.signOut();
     pendingVerificationEmail=email;
-    showAuthPanel('login');
-    showAuthMessage('Student account created. Please open the email confirmation link sent to your inbox, then return here and log in.',true);
+    document.getElementById('verifyEmailText').textContent=email;
+    document.getElementById('emailOtpInput').value='';
+    showAuthPanel('verify');
+    showAuthMessage('A 6-digit verification code has been sent to your email. Enter it here to activate your account.',true);
   }catch(error){
     console.error('Student account creation failed:',error);
     showAuthMessage(error?.message||'Unable to create student account. Please try again.');
   }finally{ setAuthBusy('studentSignupBtn',false,'Create Student Account'); }
+}
+
+/* =========================================================
+   VERIFY SIGNUP EMAIL USING 6-DIGIT OTP
+========================================================= */
+async function verifySignupOtp(){
+  const email=pendingVerificationEmail;
+  const token=document.getElementById('emailOtpInput').value.trim();
+  if(!email) return showAuthMessage('Please register again so we know which email to verify.');
+  if(!/^\d{6}$/.test(token)) return showAuthMessage('Please enter the complete 6-digit code.');
+  setAuthBusy('verifyOtpBtn',true,'Verifying...');
+  try{
+    const {data,error}=await supabaseClient.auth.verifyOtp({email,token,type:'signup'});
+    if(error) throw error;
+    if(data?.session) await supabaseClient.auth.signOut();
+    pendingVerificationEmail='';
+    showAuthPanel('login');
+    showAuthMessage('Email verified successfully. You can now log in.',true);
+  }catch(error){ showAuthMessage(error?.message||'The verification code is invalid or expired.'); }
+  finally{ setAuthBusy('verifyOtpBtn',false,'Verify Email'); }
+}
+
+/* =========================================================
+   RESEND CONFIRMATION EMAIL
+========================================================= */
+
+async function resendVerificationEmail(){
+  const email=pendingVerificationEmail || document.getElementById('signupEmail').value.trim() || document.getElementById('studentSignupEmail').value.trim();
+  if(!email) return showAuthMessage('No email address is available. Please create the account again.');
+  setAuthBusy('resendBtn',true,'Resending Code');
+  try{
+    const {error}=await supabaseClient.auth.resend({type:'signup',email});
+    if(error) throw error;
+    showAuthMessage('A new 6-digit verification code has been sent. Check your inbox and spam folder.',true);
+  }catch(error){showAuthMessage(error?.message||'Unable to resend the verification code.');}
+  finally{setAuthBusy('resendBtn',false,'Resend Code');}
 }
 
 /* =========================================================
@@ -10076,85 +10071,6 @@ async function refreshPortalSubscriptionAccess(user=currentUser){
 }
 
 /* =========================================================
-   TEACHER / STUDENT CONNECTIONS
-   Requires the Es-Kool teacher_student_connections SQL migration.
-========================================================= */
-function connectionEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-function openTeacherConnections(){
-  const modal=document.getElementById('teacherConnectionsModal');
-  if(!modal)return;
-  const select=document.getElementById('teacherInviteStudentSelect');
-  const students=typeof getStudents==='function'?getStudents():[];
-  select.innerHTML='<option value="">Select a student record…</option>'+students.map(st=>`<option value="${connectionEscape(st.id)}">${connectionEscape(st.nickname||st.name||st.id)} (${connectionEscape(st.id)})</option>`).join('');
-  document.getElementById('teacherInviteResult').innerHTML='';
-  modal.style.display='flex';
-  loadTeacherConnectionRequests();
-}
-function closeTeacherConnections(){const modal=document.getElementById('teacherConnectionsModal');if(modal)modal.style.display='none';}
-async function createTeacherInvitation(){
-  const studentId=document.getElementById('teacherInviteStudentSelect')?.value||'';
-  const result=document.getElementById('teacherInviteResult');
-  if(!studentId){if(result)result.innerHTML='<p style="color:#b45309">Please choose a student first.</p>';return;}
-  if(!currentUser){if(result)result.textContent='Please log in again.';return;}
-  if(result)result.textContent='Generating invitation…';
-  try{
-    const {data,error}=await supabaseClient.rpc('create_teacher_invitation',{p_teacher_student_id:String(studentId)});
-    if(error)throw error;
-    const code=String(data?.invite_code||data?.code||data||'').trim();
-    if(!code)throw new Error('The invitation was created but no code was returned.');
-    const link=window.location.origin+window.location.pathname+'?invite='+encodeURIComponent(code);
-    result.innerHTML=`<div style="padding:14px;border:1px solid var(--border,#d7e2e5);border-radius:12px"><strong>Invitation created</strong><p>Code: <b style="letter-spacing:2px">${connectionEscape(code)}</b></p><p style="word-break:break-all">${connectionEscape(link)}</p><button type="button" class="secondary" onclick="GenUICopyText('${connectionEscape(code)}')">Copy Code</button> <button type="button" class="secondary" onclick="GenUICopyText('${connectionEscape(link)}')">Copy Link</button><small style="display:block;margin-top:8px;color:var(--muted,#667)">This invitation expires in 7 days. The student must accept it, then you approve the connection.</small></div>`;
-    loadTeacherConnectionRequests();
-  }catch(error){console.error('Teacher invitation creation failed:',error);if(result)result.innerHTML=`<p style="color:#b91c1c">${connectionEscape(error.message||'Could not create invitation. Run the Es-Kool connection SQL setup first.')}</p>`;}
-}
-function GenUICopyText(value){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>alert('Copied.')).catch(()=>prompt('Copy this:',value));else prompt('Copy this:',value);}
-async function loadTeacherConnectionRequests(){
-  const host=document.getElementById('teacherConnectionRequests');if(!host||!currentUser)return;
-  host.innerHTML='<div class="student-portal-empty">Loading requests…</div>';
-  try{
-    const {data,error}=await supabaseClient.from('teacher_student_connections').select('id,teacher_student_id,student_nickname,student_email,status,invite_code,expires_at,created_at').eq('teacher_id',currentUser.id).order('created_at',{ascending:false});
-    if(error)throw error;
-    if(!data?.length){host.innerHTML='<div class="student-portal-empty">No invitations or connection requests yet.</div>';return;}
-    host.innerHTML=data.map(row=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--border,#e3e8eb)"><div><strong>${connectionEscape(row.student_nickname||row.student_email||'Invitation not yet accepted')}</strong><div style="font-size:12px;color:var(--muted,#667)">${connectionEscape(row.student_email||'Awaiting student')} · ${connectionEscape(row.teacher_student_id)}</div><small>Status: ${connectionEscape(row.status)}</small></div><div>${row.status==='pending_approval'?`<button type="button" class="primary" onclick="reviewTeacherConnection('${connectionEscape(row.id)}','approved')">Approve</button> <button type="button" class="secondary" onclick="reviewTeacherConnection('${connectionEscape(row.id)}','rejected')">Reject</button>`:''}</div></div>`).join('');
-  }catch(error){host.innerHTML=`<div class="student-portal-empty">${connectionEscape(error.message||'Unable to load connection requests. Check the SQL setup and table permissions.')}</div>`;}
-}
-async function reviewTeacherConnection(connectionId,decision){
-  try{
-    const rpcName=decision==='approved'?'approve_teacher_student_connection':'reject_teacher_student_connection';
-    const {error}=await supabaseClient.rpc(rpcName,{p_connection_id:connectionId});
-    if(error)throw error;
-    await loadTeacherConnectionRequests();
-  }catch(error){alert(error.message||'Unable to update this connection.');}
-}
-async function acceptTeacherInvitation(codeFromLink,auto=false){
-  const input=document.getElementById('studentTeacherInviteCode');
-  const code=String(codeFromLink||input?.value||'').trim().toUpperCase();
-  if(!code){if(!auto)alert('Enter the invitation code your teacher sent you.');return;}
-  if(!currentUser||!isStudentPortalUser(currentUser)){if(!auto)alert('Please log in with your Student account first.');return;}
-  const list=document.getElementById('studentTeacherConnectionsList');if(list)list.innerHTML='<div class="student-portal-empty">Submitting invitation…</div>';
-  try{
-    const {data,error}=await supabaseClient.rpc('accept_teacher_invitation',{p_invite_code:code});
-    if(error)throw error;
-    if(input)input.value='';
-    const notice=data?.message||'Invitation accepted. Your teacher will review and approve the connection.';
-    if(list)list.innerHTML=`<div class="student-portal-empty">${connectionEscape(notice)}</div>`;
-    await loadStudentTeacherConnections();
-    if(auto){const cleanUrl=window.location.origin+window.location.pathname+window.location.hash;window.history.replaceState({},document.title,cleanUrl);}
-  }catch(error){if(list)list.innerHTML=`<div class="student-portal-empty">${connectionEscape(error.message||'Invitation could not be accepted.')}</div>`;else alert(error.message||'Invitation could not be accepted.');}
-}
-async function loadStudentTeacherConnections(){
-  const hosts=[...document.querySelectorAll('#studentTeacherConnectionsList')];if(!hosts.length||!currentUser)return;
-  hosts.forEach(host=>host.innerHTML='<div class="student-portal-empty">Loading teacher connections…</div>');
-  try{
-    const {data,error}=await supabaseClient.from('teacher_student_connections').select('id,teacher_name,teacher_email,teacher_student_id,status,created_at').eq('student_auth_id',currentUser.id).order('created_at',{ascending:false});
-    if(error)throw error;
-    if(!data?.length){hosts.forEach(host=>host.innerHTML='<div class="student-portal-empty">No teachers connected yet. Enter an invitation code above to request a connection.</div>');return;}
-    const html=data.map(row=>`<div style="padding:12px 0;border-bottom:1px solid var(--border,#e3e8eb)"><strong>${connectionEscape(row.teacher_name||row.teacher_email||'Teacher')}</strong><div style="font-size:12px;color:var(--muted,#667)">${connectionEscape(row.teacher_email||'')}</div><small>Status: ${connectionEscape(row.status==='approved'?'Connected':row.status==='pending_approval'?'Waiting for teacher approval':row.status)}</small></div>`).join('');
-    hosts.forEach(host=>host.innerHTML=html);
-  }catch(error){hosts.forEach(host=>host.innerHTML=`<div class="student-portal-empty">${connectionEscape(error.message||'Unable to load teacher connections. Run the SQL setup first.')}</div>`);}
-}
-
-/* =========================================================
    SIGNED IN
 ========================================================= */
 
@@ -10189,16 +10105,15 @@ function showStudentPortalSection(section,button){
   document.querySelectorAll('#studentPortalPage .student-portal-subnav button').forEach(b=>b.classList.toggle('active',b.dataset.studentSection===section));
   const sections={
     overview:`<h3 class="student-portal-section-title">Your Learning Overview</h3><div class="student-portal-feature-grid"><button class="student-portal-feature" type="button" onclick="showStudentPortalSection('schedule')"><span class="student-portal-feature-icon">📅</span><span><strong>My Class Schedule</strong><span>See your upcoming and past classes.</span></span></button><button class="student-portal-feature" type="button" onclick="showStudentPortalSection('lessons')"><span class="student-portal-feature-icon">📚</span><span><strong>My Lessons</strong><span>Open lesson files shared by your teacher.</span></span></button><button class="student-portal-feature" type="button" onclick="showStudentPortalSection('evaluations')"><span class="student-portal-feature-icon">📝</span><span><strong>My Evaluations</strong><span>Review feedback from your classes.</span></span></button><button class="student-portal-feature" type="button" onclick="showStudentPortalSection('records')"><span class="student-portal-feature-icon">📊</span><span><strong>My Class Records</strong><span>Review attendance and completed classes.</span></span></button><button class="student-portal-feature" type="button" onclick="showStudentPortalSection('teacher')"><span class="student-portal-feature-icon">👩‍🏫</span><span><strong>My Teacher</strong><span>View your assigned teacher and package.</span></span></button><button class="student-portal-feature" type="button" onclick="showStudentPortalSection('account')"><span class="student-portal-feature-icon">👤</span><span><strong>My Account</strong><span>Check your student account information.</span></span></button></div>`,
-    invitation:`<h3 class="student-portal-section-title">Connect with a Teacher</h3><div class="student-portal-panel"><p>Enter the invitation code your teacher sent you. You can connect with more than one teacher.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><input id="studentTeacherInviteCode" type="text" maxlength="20" placeholder="Enter invitation code" style="flex:1;min-width:180px;text-transform:uppercase"><button type="button" class="primary" onclick="acceptTeacherInvitation()">Submit Code</button></div><div id="studentTeacherConnectionsList" style="margin-top:16px"><div class="student-portal-empty">Loading teacher connections…</div></div></div>`,
+    invitation:`<h3 class="student-portal-section-title">Package Activation</h3><div class="student-portal-panel"><div class="student-portal-empty">You have not been assigned a learning package yet. Once your teacher sends you a package activation, it will appear here for you to review and accept. Your package, schedule, and lessons will appear after acceptance.</div></div>`,
     schedule:`<h3 class="student-portal-section-title">My Class Schedule</h3><div class="student-portal-empty">Your class schedule will appear here after you accept a package activation from your teacher.</div>`,
     lessons:`<h3 class="student-portal-section-title">My Lessons</h3><div class="student-portal-empty">PDF lessons and learning materials shared by your teacher will appear here after your package is linked.</div>`,
     evaluations:`<h3 class="student-portal-section-title">My Evaluations</h3><div class="student-portal-empty">Your teacher's class evaluations and feedback will appear here.</div>`,
     records:`<h3 class="student-portal-section-title">My Class Records</h3><div class="student-portal-empty">Your attendance and completed class history will appear here.</div>`,
-    teacher:`<h3 class="student-portal-section-title">My Teachers</h3><div class="student-portal-panel"><div id="studentTeacherConnectionsList"><div class="student-portal-empty">Loading teacher connections…</div></div></div>`,
+    teacher:`<h3 class="student-portal-section-title">My Teacher</h3><div class="student-portal-empty">Your assigned teacher information will appear here after your package activation is accepted.</div>`,
     account:`<h3 class="student-portal-section-title">My Account</h3><div class="student-portal-panel"><p><strong>Nickname:</strong> ${escapeStudentPortalText(currentUser?.user_metadata?.nickname||'—')}</p><p><strong>Full Name:</strong> ${escapeStudentPortalText(currentUser?.user_metadata?.full_name||'—')}</p><p><strong>Email:</strong> ${escapeStudentPortalText(currentUser?.email||'—')}</p></div>`
   };
   content.innerHTML=sections[section]||sections.overview;
-  if(['invitation','teacher'].includes(section)) loadStudentTeacherConnections();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
@@ -10211,27 +10126,19 @@ async function studentPortalLogout(){
   if(error) alert('Unable to log out right now: '+error.message);
 }
 
-// Initialize before auth callbacks can navigate to protected pages.
-const SUBSCRIPTION_PROTECTED_PAGES = new Set(['student','evaluation','appointment','contract','payment','lessonMaterials']);
-
 function handleSignedIn(user){
+  // Student Portal is paused in this Teacher-only release. Block restored student sessions too.
   if(isStudentPortalUser(user)){
-    currentUser=user;
-    evaluationMemoryCache=null;
-    document.getElementById('authScreen').classList.add('hidden');
-    const appShell=document.getElementById('appShell');
-    if(appShell) appShell.classList.remove('hidden');
-    document.body.classList.add('student-portal-mode');
-    document.querySelectorAll('.page').forEach(page=>page.classList.remove('active'));
+    currentUser=null;
+    document.body.classList.remove('student-portal-mode');
     const studentPage=document.getElementById('studentPortalPage');
-    if(studentPage){studentPage.style.display='block';studentPage.classList.add('active');}
-    renderStudentPortal(user);
-    const inviteCode=new URLSearchParams(window.location.search).get('invite');
-    if(inviteCode && !window.__eskoolInviteAutoAccepted){
-      window.__eskoolInviteAutoAccepted=true;
-      setTimeout(()=>acceptTeacherInvitation(inviteCode,true),250);
-    }
-    return Promise.resolve();
+    if(studentPage)studentPage.style.display='none';
+    const appShell=document.getElementById('appShell');
+    if(appShell)appShell.classList.add('hidden');
+    return supabaseClient.auth.signOut().finally(()=>{
+      showAuthPanel('login');
+      showAuthMessage('Student Portal access is currently paused. Please sign in with a Teacher account.');
+    });
   }
   document.body.classList.remove('student-portal-mode');
   const studentPage=document.getElementById('studentPortalPage');
@@ -10256,7 +10163,7 @@ function handleSignedIn(user){
 
   window.__teacherPortalSignInUserId=user.id;
   const task=(async()=>{
-  try{
+
   currentUser=user;
   evaluationMemoryCache=null;
   await loadEvaluationBackup();
@@ -10284,17 +10191,7 @@ function handleSignedIn(user){
   const message=document.getElementById('subscriptionSubmitMessage');
   if(message && !portalSubscriptionUnlocked){message.textContent=portalSubscriptionGateMessage;message.style.display='block';message.style.color='#007f83';}
   updateSubscriptionLockedNavigation();
-  }catch(error){
-    console.error('Teacher portal initialization failed:',error);
-    const app=document.getElementById('appShell');
-    if(app) app.classList.add('hidden');
-    document.body.classList.remove('student-portal-mode');
-    const auth=document.getElementById('authScreen');
-    if(auth) auth.classList.remove('hidden');
-    try{await supabaseClient.auth.signOut();}catch(signOutError){console.warn('Could not clear failed login session:',signOutError);}
-    showAuthPanel('login');
-    showAuthMessage('Your login was accepted, but the Teacher Portal could not finish loading. Please try again. If this continues, send this message to support: '+String(error?.message||error));
-  }
+
   })();
 
   window.__teacherPortalSignInPromise=task;
@@ -11025,8 +10922,6 @@ function showSubscriptionLockedFeatureModal(requestedPage=''){
 /* =========================================================
    PAGE NAVIGATION
 ========================================================= */
-
-
 
 function updateSubscriptionLockedNavigation(){
   const locked = !!(currentUser && portalSubscriptionCheckComplete && !portalSubscriptionUnlocked && !portalTemporaryUnlockUntilVerification);
@@ -15687,7 +15582,6 @@ if(!isNaN(d.getTime())) return d;
 
 return null;
 }
-
 
 function toggleDashboardAllClasses(){
   dashboardShowAllClasses=!dashboardShowAllClasses;
@@ -23930,6 +23824,4 @@ body.portal-dark .teacher-dashboard-card.wallpaper-selected .teacher-dashboard-w
   content:attr(data-fallback) !important; background:linear-gradient(135deg,#dbeafe,#fef3c7) !important;
   color:#111827 !important; font-size:12px !important; font-weight:800 !important;
 }
-
-.account-choice-card.auth-choice-required{outline:2px solid #d9534f;outline-offset:3px;}
 </style>
