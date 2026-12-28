@@ -5329,7 +5329,6 @@ Forgot Password?
 id="loginBtn"
 type="button"
 class="primary auth-btn"
-disabled
 >
 Login
 </button>
@@ -8710,7 +8709,8 @@ function selectLoginAccountType(type,button){
     card.setAttribute('aria-pressed',active?'true':'false');
   });
   const notice=document.getElementById('loginAccountTypeNotice');
-  if(notice) notice.textContent=type==='student'?'Student Portal selected.':'Teacher Portal selected.';
+  if(notice){notice.textContent=type==='student'?'Student Portal selected.':'Teacher Portal selected.';notice.style.color='';}
+  document.querySelectorAll('[data-login-account-type]').forEach(card=>card.classList.remove('auth-choice-required'));
   const loginButton=document.getElementById('loginBtn');
   if(loginButton) loginButton.disabled=false;
 }
@@ -8736,7 +8736,7 @@ function showAuthPanel(panel){
 if(panel==='login'){
   selectedLoginAccountType=null;
   document.querySelectorAll('[data-login-account-type]').forEach(card=>{card.classList.remove('selected');card.setAttribute('aria-pressed','false');});
-  const loginButton=document.getElementById('loginBtn'); if(loginButton) loginButton.disabled=true;
+  const loginButton=document.getElementById('loginBtn'); if(loginButton) loginButton.disabled=false;
   const notice=document.getElementById('loginAccountTypeNotice'); if(notice) notice.textContent='Choose whether you are logging in as a Teacher or Student.';
 }
 document.getElementById('loginPanel')
@@ -8844,7 +8844,13 @@ button.setAttribute(
 async function loginTeacher(){
   const email=document.getElementById('loginEmail').value.trim();
   const password=document.getElementById('loginPassword').value;
-  if(!selectedLoginAccountType) return showAuthMessage('Please choose Teacher Login or Student Login first.');
+  if(!selectedLoginAccountType){
+    const notice=document.getElementById('loginAccountTypeNotice');
+    if(notice){notice.textContent='Please select Teacher Login or Student Login first before clicking Login.';notice.style.color='#c0392b';}
+    showAuthMessage('Please select whether you are a Teacher or Student first, then click Login.');
+    document.querySelectorAll('[data-login-account-type]').forEach(card=>card.classList.add('auth-choice-required'));
+    return;
+  }
   if(!email) return showAuthMessage('Please enter your email.');
   if(!password) return showAuthMessage('Please enter your password.');
 
@@ -10236,7 +10242,7 @@ function handleSignedIn(user){
 
   window.__teacherPortalSignInUserId=user.id;
   const task=(async()=>{
-
+  try{
   currentUser=user;
   evaluationMemoryCache=null;
   await loadEvaluationBackup();
@@ -10264,7 +10270,17 @@ function handleSignedIn(user){
   const message=document.getElementById('subscriptionSubmitMessage');
   if(message && !portalSubscriptionUnlocked){message.textContent=portalSubscriptionGateMessage;message.style.display='block';message.style.color='#007f83';}
   updateSubscriptionLockedNavigation();
-
+  }catch(error){
+    console.error('Teacher portal initialization failed:',error);
+    const app=document.getElementById('appShell');
+    if(app) app.classList.add('hidden');
+    document.body.classList.remove('student-portal-mode');
+    const auth=document.getElementById('authScreen');
+    if(auth) auth.classList.remove('hidden');
+    try{await supabaseClient.auth.signOut();}catch(signOutError){console.warn('Could not clear failed login session:',signOutError);}
+    showAuthPanel('login');
+    showAuthMessage('Your login was accepted, but the Teacher Portal could not finish loading. Please try again. If this continues, send this message to support: '+String(error?.message||error));
+  }
   })();
 
   window.__teacherPortalSignInPromise=task;
@@ -23907,4 +23923,6 @@ body.portal-dark .teacher-dashboard-card.wallpaper-selected .teacher-dashboard-w
   content:attr(data-fallback) !important; background:linear-gradient(135deg,#dbeafe,#fef3c7) !important;
   color:#111827 !important; font-size:12px !important; font-weight:800 !important;
 }
+
+.account-choice-card.auth-choice-required{outline:2px solid #d9534f;outline-offset:3px;}
 </style>
