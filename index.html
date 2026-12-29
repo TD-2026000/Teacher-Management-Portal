@@ -6069,8 +6069,6 @@ onclick="if(event.target===this) closeAddStudent()"
 <div><label>Classes</label><input id="newStudentClasses" placeholder="e.g. 20 Classes"></div>
 <div><label>Bonus / Free Lesson</label><input id="newStudentBonusFreeLessons" type="number" min="0" step="1" value="0" placeholder="e.g. 2"></div>
 <div><label>Additional Lessons</label><input id="newStudentAdditionalLessons" type="number" min="0" step="1" value="0" placeholder="e.g. 5"></div>
-<div><label>Start Date</label><input id="newStudentStartDate" type="date"></div>
-<div><label>Status</label><select id="newStudentStatus"><option>Active</option><option>Completed</option></select></div>
 
 <div id="newCustomStudentFields" class="custom-student-fields-form"></div>
 
@@ -7387,8 +7385,6 @@ onclick="if(event.target===this) closeEditStudent()"
       <div class="edit-student-field"><label>English Level</label><select id="editStudentLevel"><option value="">Select level</option><option>Beginner</option><option>Elementary</option><option>Pre-Intermediate</option><option>Intermediate</option><option>Upper-Intermediate</option><option>Advanced</option></select></div>
       <div class="edit-student-field"><label>Class Duration</label><select id="editStudentDuration"><option value="30 Minutes">30 Minutes</option><option value="40 Minutes">40 Minutes</option><option value="50 Minutes">50 Minutes</option></select></div>
       <div class="edit-student-field"><label>Classes</label><input id="editStudentClasses" placeholder="e.g. 20 Classes"></div>
-      <div class="edit-student-field"><label>Bonus / Free Lesson</label><input id="editStudentBonusFreeLessons" type="number" min="0" step="1" value="0"></div>
-      <div class="edit-student-field"><label>Additional Lessons</label><input id="editStudentAdditionalLessons" type="number" min="0" step="1" value="0"></div>
       <div class="edit-student-field"><label>Start Date</label><input id="editStudentStartDate" type="date"><div class="small" style="margin-top:4px">The saved start date of the student's current classes.</div></div>
       <div class="edit-student-field"><label>Status</label><select id="editStudentStatus"><option>Active</option><option>Completed</option></select></div>
       <div id="editCustomStudentFields" class="custom-student-fields-form"></div>
@@ -11570,7 +11566,7 @@ function renderCustomStudentFieldsForm(prefix,fields){
     <div class="custom-student-field" data-field-name="${escapeAttr(name)}">
       <div class="custom-student-field-head">
         <label>${escapeHtml(name)}</label>
-        <button type="button" class="custom-student-field-rename" onclick="openCustomFieldRename('${prefix}','${escapeAttr(encodeURIComponent(name))}')">Rename</button>
+        <details class="custom-student-field-menu"><summary aria-label="Field options" title="Field options">⋮</summary><div class="custom-student-field-menu-pop"><button type="button" onclick="openCustomFieldRename('${prefix}','${escapeAttr(encodeURIComponent(name))}');this.closest('details').open=false">Rename Field</button><button type="button" class="delete" onclick="deleteCustomStudentField('${prefix}','${escapeAttr(encodeURIComponent(name))}')">Delete Field</button></div></details>
       </div>
       <input type="text" data-custom-field-input value="${escapeAttr(value)}" placeholder="Enter information">
     </div>
@@ -11670,6 +11666,16 @@ function openCustomFieldRename(prefix,encodedOldName){
   },40);
 }
 
+function deleteCustomStudentField(prefix,encodedName){
+  const name=decodeURIComponent(encodedName||'');
+  const current=getCustomStudentFieldsFromForm(prefix);
+  if(!Object.prototype.hasOwnProperty.call(current,name))return;
+  if(!confirm(`Delete the custom field "${name}"? This removes it from this student information form.`))return;
+  delete current[name];
+  if(prefix==='new')window.newStudentCustomFields=current;
+  renderCustomStudentFieldsForm(prefix,current);
+}
+
 function confirmCustomFieldRename(prefix,encodedOldName){
   const oldName=decodeURIComponent(encodedOldName||'');
   const input=document.getElementById('customFieldNameInput');
@@ -11716,24 +11722,17 @@ function collectAndStoreCustomStudentFields(prefix){
    ADD STUDENT
 ========================================================= */
 
-function getTeacherStudentIdPrefix(){
-  const meta=currentUser?.user_metadata||{};
-  const teacherName=String(meta.full_name||meta.name||meta.display_name||'Teacher Danyeal').trim();
-  const words=teacherName.split(/\s+/).filter(Boolean);
-  const prefix=(words.length>1?(words[0][0]+words[1][0]):(words[0]||'TD').slice(0,2)).toUpperCase();
-  return /^[A-Z]{2}$/.test(prefix)?prefix:'TD';
-}
 function getNextBaseStudentId(){
   const year=String(new Date().getFullYear());
-  const prefix=getTeacherStudentIdPrefix();
   const students=getStudents();
   let highest=0;
   students.forEach(student=>{
     const raw=String(student.id||'').trim();
-    const match=raw.match(new RegExp('^'+prefix+'-(\\d{4})(\\d+)$','i'));
+    // Count only original IDs (TD-YYYYNNN); renewal IDs such as TD-YYYYNNN-1 are ignored.
+    const match=raw.match(/^TD-(\d{4})(\d+)$/i);
     if(match && match[1]===year) highest=Math.max(highest,Number(match[2])||0);
   });
-  return `${prefix}-${year}${String(highest+1).padStart(4,'0')}`;
+  return `TD-${year}${String(highest+1).padStart(3,'0')}`;
 }
 
 function openAddStudent(){
@@ -11742,12 +11741,10 @@ function openAddStudent(){
   if(!modal)return;
 
   const idInput=document.getElementById('newStudentId');
-  if(idInput){idInput.readOnly=false;idInput.value=getNextBaseStudentId();idInput.placeholder='Auto-generated — editable';}
+  if(idInput){idInput.readOnly=true;idInput.value=getNextBaseStudentId();idInput.placeholder='Automatically generated Student ID';}
   window.newStudentCustomFields={};
   renderCustomStudentFieldsForm('new',window.newStudentCustomFields);
 
-  const startDateInput=document.getElementById('newStudentStartDate');if(startDateInput)startDateInput.value=getLocalDateString(new Date());
-  const studentStatusInput=document.getElementById('newStudentStatus');if(studentStatusInput)studentStatusInput.value='Active';
   const status=document.getElementById('studentStatus');
   if(status){
     status.textContent='';
@@ -11771,7 +11768,7 @@ function closeAddStudent(){
   const saveBtn=document.getElementById('addStudentBtn');
   if(saveBtn)saveBtn.textContent='+ Add Student';
   const idInput=document.getElementById('newStudentId');
-  if(idInput){idInput.placeholder='Auto-generated — editable';idInput.readOnly=false;idInput.value='';}
+  if(idInput){idInput.placeholder='Automatically generated Student ID';idInput.readOnly=true;idInput.value='';}
 }
 
 
@@ -12112,6 +12109,7 @@ const birthday=document.getElementById('newStudentBirthday').value;
 const country=document.getElementById('newStudentCountry').value.trim();
 const email=document.getElementById('newStudentEmail').value.trim();
 const idInput=document.getElementById('newStudentId');
+if(idInput && !pendingRenewalSourceStudentId) idInput.value=getNextBaseStudentId();
 const id=String(idInput?.value||'').trim();
 const age=document.getElementById('newStudentAge').value.trim();
 const parentName=document.getElementById('newStudentParentName').value.trim();
@@ -12120,8 +12118,7 @@ const duration=document.getElementById('newStudentDuration').value;
 const packageName=document.getElementById('newStudentClasses').value.trim();
 const bonusFreeLessons=Math.max(0,Math.floor(Number(document.getElementById('newStudentBonusFreeLessons')?.value||0)||0));
 const additionalLessons=Math.max(0,Math.floor(Number(document.getElementById('newStudentAdditionalLessons')?.value||0)||0));
-const status=document.getElementById('newStudentStatus')?.value||'Active';
-const startDate=document.getElementById('newStudentStartDate')?.value||getLocalDateString(new Date());
+const status='Active';
 const scheduleData=getSchedulePickerData('new');
 const schedule=scheduleData.selected;
 const scheduleDetails=scheduleData.details;
@@ -12166,8 +12163,8 @@ const initialClasses={
   id:initialPackageId,
   packageName,
   classCount:initialClassesCount,
-  startDate,
-  status,
+  startDate:getLocalDateString(new Date()),
+  status:'Active',
   createdAt:new Date().toISOString()
 };
 
@@ -12186,7 +12183,6 @@ students.push({
   bonusFreeLessons,
   additionalLessons,
   status,
-  startDate,
   preferredSchedule:schedule,
   scheduleDetails,
   classTime,
@@ -12235,8 +12231,7 @@ if(pendingRenewalSourceStudentId) pendingRenewalSourceStudentId='';
 'newStudentParentName',
 'newStudentClasses',
 'newStudentBonusFreeLessons',
-'newStudentAdditionalLessons',
-'newStudentStartDate'
+'newStudentAdditionalLessons'
 ].forEach(id=>{
 const el=document.getElementById(id);
 if(el)el.value='';
@@ -12415,8 +12410,6 @@ document.getElementById('editStudentDuration').value=
 :'30 Minutes';
 
 document.getElementById('editStudentClasses').value=student.packageName||'';
-const editBonus=document.getElementById('editStudentBonusFreeLessons');if(editBonus)editBonus.value=Number(student.bonusFreeLessons??student.bonusLessons??student.freeLessons??student.bonusClasses??0)||0;
-const editAdditional=document.getElementById('editStudentAdditionalLessons');if(editAdditional)editAdditional.value=Number(student.additionalLessons??student.addedLessons??student.extraLessons??0)||0;
 
 const currentPackage=getCurrentStudentPackage(student);
 const savedStartDate=
@@ -12711,8 +12704,8 @@ parentName:document.getElementById('editStudentParentName').value.trim(),
 level:document.getElementById('editStudentLevel').value,
 duration:document.getElementById('editStudentDuration').value,
 packageName:document.getElementById('editStudentClasses').value.trim(),
-bonusFreeLessons:Math.max(0,Math.floor(Number(document.getElementById('editStudentBonusFreeLessons')?.value ?? students[index].bonusFreeLessons ?? students[index].bonusLessons ?? students[index].freeLessons ?? students[index].bonusClasses ?? 0)||0)),
-additionalLessons:Math.max(0,Math.floor(Number(document.getElementById('editStudentAdditionalLessons')?.value ?? students[index].additionalLessons ?? students[index].addedLessons ?? students[index].extraLessons ?? 0)||0)),
+bonusFreeLessons:Math.max(0,Math.floor(Number(students[index].bonusFreeLessons ?? students[index].bonusLessons ?? students[index].freeLessons ?? students[index].bonusClasses ?? 0)||0)),
+additionalLessons:Math.max(0,Math.floor(Number(students[index].additionalLessons ?? students[index].addedLessons ?? students[index].extraLessons ?? 0)||0)),
 unbookedLessons:Math.max(0,Math.floor(Number(students[index].unbookedLessons||0)||0)),
 status:document.getElementById('editStudentStatus').value,
 preferredSchedule:getSchedulePickerData('edit').selected,
@@ -19903,35 +19896,29 @@ function setContractImageLayer(btn,mode){const wrap=btn.closest('.contract-inlin
 function removeContractInlineImage(btn){const wrap=btn.closest('.contract-inline-image-wrap');if(wrap)wrap.remove();}
 function makeContractImageDraggable(wrap){
  if(wrap.dataset.dragReady==='1')return;wrap.dataset.dragReady='1';
- let dragging=false,startX=0,startY=0,startL=0,startT=0,lastX=0,lastY=0;
- wrap.addEventListener('mousedown',e=>{
+ let dragging=false,startX=0,startY=0,startL=0,startT=0,lastX=0,lastY=0,pointerId=null;
+ wrap.addEventListener('pointerdown',e=>{
    if(e.target.closest('.contract-image-controls,.contract-image-resize-handle'))return;
    const page=wrap.closest('.contract-editor-page');if(!page)return;
-   selectContractInlineImage(wrap);dragging=true;startX=lastX=e.clientX;startY=lastY=e.clientY;
-   startL=parseFloat(wrap.style.left)||0;startT=parseFloat(wrap.style.top)||0;e.preventDefault();
+   selectContractInlineImage(wrap);dragging=true;pointerId=e.pointerId;startX=lastX=e.clientX;startY=lastY=e.clientY;
+   startL=parseFloat(wrap.style.left)||0;startT=parseFloat(wrap.style.top)||0;
+   try{wrap.setPointerCapture(pointerId);}catch(_){} e.preventDefault();
  });
- document.addEventListener('mousemove',e=>{
-   if(!dragging)return;lastX=e.clientX;lastY=e.clientY;
-   wrap.style.left=(startL+(e.clientX-startX))+'px';
-   wrap.style.top=(startT+(e.clientY-startY))+'px';
+ wrap.addEventListener('pointermove',e=>{
+   if(!dragging||e.pointerId!==pointerId)return;lastX=e.clientX;lastY=e.clientY;
+   wrap.style.left=(startL+(e.clientX-startX))+'px';wrap.style.top=(startT+(e.clientY-startY))+'px';
  });
- document.addEventListener('mouseup',()=>{
-   if(!dragging)return;dragging=false;
+ const finish=e=>{
+   if(!dragging||(e&&e.pointerId!==pointerId))return;dragging=false;pointerId=null;
    const targetPage=contractEditorPages().find(p=>{const r=p.getBoundingClientRect();return lastX>=r.left&&lastX<=r.right&&lastY>=r.top&&lastY<=r.bottom;});
-   if(targetPage){
-     if(targetPage!==wrap.parentElement)targetPage.appendChild(wrap);
-     const r=targetPage.getBoundingClientRect();
-     const l=lastX-r.left-(wrap.offsetWidth/2);const t=lastY-r.top-(wrap.offsetHeight/2);
-     wrap.style.left=Math.max(0,Math.min(l,targetPage.clientWidth-wrap.offsetWidth))+'px';
-     wrap.style.top=Math.max(0,Math.min(t,targetPage.clientHeight-wrap.offsetHeight))+'px';
-   }else{
-     const page=wrap.closest('.contract-editor-page');
-     if(page){wrap.style.left=Math.max(0,Math.min(parseFloat(wrap.style.left)||0,page.clientWidth-wrap.offsetWidth))+'px';wrap.style.top=Math.max(0,Math.min(parseFloat(wrap.style.top)||0,page.clientHeight-wrap.offsetHeight))+'px';}
-   }
+   if(targetPage){if(targetPage!==wrap.parentElement)targetPage.appendChild(wrap);const r=targetPage.getBoundingClientRect();const l=lastX-r.left-(wrap.offsetWidth/2);const t=lastY-r.top-(wrap.offsetHeight/2);wrap.style.left=Math.max(0,Math.min(l,targetPage.clientWidth-wrap.offsetWidth))+'px';wrap.style.top=Math.max(0,Math.min(t,targetPage.clientHeight-wrap.offsetHeight))+'px';}
+   else{const page=wrap.closest('.contract-editor-page');if(page){wrap.style.left=Math.max(0,Math.min(parseFloat(wrap.style.left)||0,page.clientWidth-wrap.offsetWidth))+'px';wrap.style.top=Math.max(0,Math.min(parseFloat(wrap.style.top)||0,page.clientHeight-wrap.offsetHeight))+'px';}}
    syncContractImagePosition(wrap);
- });
+ };
+ wrap.addEventListener('pointerup',finish);wrap.addEventListener('pointercancel',finish);
  wrap.addEventListener('click',()=>selectContractInlineImage(wrap));
 }
+
 function syncContractImagePosition(wrap){
  const editor=document.getElementById('contractAgreementEditor'); if(!editor||!wrap)return;
  const page=wrap.closest('.contract-editor-page')||editor;
@@ -20039,7 +20026,9 @@ function updateContractPackagePricing(){
  const currency=String(currencyEl?.value||'VND').toUpperCase();
  const raw=String(priceEl?.value??'').replace(/,/g,'').trim();
  const price=raw===''?NaN:Number(raw);
- const total=Number.isFinite(price)&&price>=0?price*counts.purchased:NaN;
+ const purchasedInput=document.querySelector('#contractStudentInfo [data-contract-student-field="purchasedClasses"]');
+ const purchased=Number(purchasedInput?.value??counts.purchased);
+ const total=Number.isFinite(price)&&price>=0&&Number.isFinite(purchased)?price*purchased:NaN;
  const totalEl=document.getElementById('contractTotalPackageAmount');
  if(totalEl)totalEl.textContent=Number.isFinite(total)?formatContractMoney(total,currency):'Enter price per class';
  if(priceEl)priceEl.setAttribute('value',priceEl.value);
@@ -20128,7 +20117,35 @@ function loadStudentContractDetails(id, options={}){
  const savedCurrency=String(savedPricing.currency||'VND').toUpperCase();
  const savedPrice=savedPricing.pricePerClass??'';
  const totalPackageAmount=String(savedPrice).trim()!==''&&Number.isFinite(Number(savedPrice))?Number(savedPrice)*packageCounts.purchased:NaN;
-if(info)info.innerHTML=`<div class="contract-info-box"><label>Student Name</label><div>${escapeHtml(student.name||'—')}</div></div><div class="contract-info-box"><label>Student ID</label><div>${escapeHtml(student.id||'—')}</div></div><div class="contract-info-box"><label>Parent / Guardian</label><div>${escapeHtml(student.parentName||'—')}</div></div><div class="contract-info-box"><label>Parent Gmail</label><div>${escapeHtml(student.email||'—')}</div></div><div class="contract-info-box"><label>Purchased Classes</label><div>${packageCounts.purchased}</div></div><div class="contract-info-box"><label>Free / Bonus Classes</label><div>${packageCounts.bonus}</div></div><div class="contract-info-box"><label>Total Classes</label><div>${packageCounts.total}</div></div><div class="contract-info-box"><label>Price per Class</label><div class="contract-package-price-control"><select id="contractPriceCurrency" aria-label="Currency" onchange="updateContractPackagePricing()">${contractPriceCurrencyOptions(savedCurrency)}</select><input id="contractPricePerClass" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter price" value="${escapeAttr(savedPrice)}" oninput="updateContractPackagePricing()" aria-label="Price per class"></div></div><div class="contract-info-box"><label>Total Package Amount</label><div id="contractTotalPackageAmount" class="contract-package-total-value">${Number.isFinite(totalPackageAmount)?escapeHtml(formatContractMoney(totalPackageAmount,savedCurrency)):'Enter price per class'}</div></div><div class="contract-info-box"><label>Class Schedule</label><textarea id="contractScheduleText" rows="3" style="width:100%;min-height:75px;resize:vertical;box-sizing:border-box;font:inherit;padding:9px;border:1px solid #ccc;border-radius:8px;">${escapeHtml(savedContract?.scheduleText||getStudentContractScheduleText(student))}</textarea></div><div class="contract-info-box"><label>Start Date</label><div>${escapeHtml((current&&current.startDate)||student.startDate||'—')}</div></div><div class="contract-info-box"><label>Class Duration</label><div>${escapeHtml(['25 Minutes','50 Minutes'].includes(student.duration)?student.duration:(student.duration==='30 Minutes'?'25 Minutes':(student.duration||'25 Minutes')))}</div></div>`;
+const savedStudentFields=savedContract?.studentInfoFields||{};
+ const contractField=(key,label,value,type='text')=>`<div class="contract-info-box"><label>${escapeHtml(label)}</label><input class="contract-student-info-input" data-contract-student-field="${escapeAttr(key)}" type="${type}" value="${escapeAttr(savedStudentFields[key]??value??'')}" aria-label="${escapeAttr(label)}"></div>`;
+ const contractPurchased=Number(savedStudentFields.purchasedClasses??packageCounts.purchased);
+ const contractBonus=Number(savedStudentFields.bonusClasses??packageCounts.bonus);
+ const contractAdditional=Number(savedStudentFields.additionalLessons??student.additionalLessons??0);
+ const contractTotal=Number(savedStudentFields.totalClasses??(contractPurchased+contractBonus+contractAdditional));
+ if(info)info.innerHTML=`
+ ${contractField('studentName','Student Name',student.name)}
+ ${contractField('nickname','Nickname',student.nickname)}
+ ${contractField('studentId','Student ID',student.id)}
+ ${contractField('birthday','Birthday',student.birthday,'date')}
+ ${contractField('age','Age',student.age,'number')}
+ ${contractField('country','Country',student.country)}
+ ${contractField('parentName','Parent / Guardian',student.parentName)}
+ ${contractField('parentEmail','Parent Gmail',student.email,'email')}
+ ${contractField('englishLevel','English Level',student.level)}
+ ${contractField('classDuration','Class Duration',student.duration)}
+ ${contractField('purchasedClasses','Purchased Classes',contractPurchased,'number')}
+ ${contractField('bonusClasses','Free / Bonus Classes',contractBonus,'number')}
+ ${contractField('additionalLessons','Additional Lessons',contractAdditional,'number')}
+ ${contractField('totalClasses','Total Classes',contractTotal,'number')}
+ <div class="contract-info-box"><label>Price per Class</label><div class="contract-package-price-control"><select id="contractPriceCurrency" aria-label="Currency" onchange="updateContractPackagePricing()">${contractPriceCurrencyOptions(savedCurrency)}</select><input id="contractPricePerClass" type="number" min="0" step="any" inputmode="decimal" placeholder="Enter price" value="${escapeAttr(savedPrice)}" oninput="updateContractPackagePricing()" aria-label="Price per class"></div></div>
+ <div class="contract-info-box"><label>Total Package Amount</label><div id="contractTotalPackageAmount" class="contract-package-total-value">${Number.isFinite(totalPackageAmount)?escapeHtml(formatContractMoney(totalPackageAmount,savedCurrency)):'Enter price per class'}</div></div>
+ <div class="contract-info-box"><label>Class Schedule</label><textarea id="contractScheduleText" rows="3" style="width:100%;min-height:75px;resize:vertical;box-sizing:border-box;font:inherit;padding:9px;border:1px solid #ccc;border-radius:8px;">${escapeHtml(savedContract?.scheduleText||getStudentContractScheduleText(student))}</textarea></div>
+ ${contractField('startDate','Start Date',(current&&current.startDate)||student.startDate||'','date')}
+ ${contractField('studentStatus','Status',student.status||'Active')}
+ ${Object.entries(normalizeCustomStudentFields(student.customFields||{})).map(([key,value])=>contractField('custom:'+key,key,value)).join('')}`;
+ info?.querySelectorAll('[data-contract-student-field]').forEach(input=>input.addEventListener('input',()=>{if(['studentName','studentId','parentName','parentEmail'].includes(input.dataset.contractStudentField))renderContractEditorPageOneHeader();}));
+
  updateContractPackagePricing();
  renderContractEditorPageOneHeader();
  const scheduleField=document.getElementById('contractScheduleText');if(scheduleField&&!scheduleField.dataset.editorHeaderBound){scheduleField.dataset.editorHeaderBound='1';scheduleField.addEventListener('input',renderContractEditorPageOneHeader);}
@@ -20682,7 +20699,8 @@ function saveStudentContract(){
  const pricePerClass=priceRaw===''?null:Number(priceRaw);
  if(priceRaw!==''&&(!Number.isFinite(pricePerClass)||pricePerClass<0))return showContractError('Please enter a valid Price per Class.');
  const totalPackageAmount=pricePerClass===null?null:pricePerClass*packageCounts.purchased;
- const record={studentId:student.id,studentName:student.name,parentEmail:student.email,customSections:getContractCustomSectionValues(),purchasedClasses:packageCounts.purchased,bonusClasses:packageCounts.bonus,totalClasses:packageCounts.total,currency,pricePerClass,totalPackageAmount,includeSchedule:true,scheduleText:document.getElementById('contractScheduleText')?.value?.trim()||getStudentContractScheduleText(student),submittedAt:savedAt,savedAt,status:'Completed',packageId:getCurrentStudentPackage(student)?.id||student.currentPackageId||'',packageName:student.packageName||''};
+ const studentInfoFields={};document.querySelectorAll('#contractStudentInfo [data-contract-student-field]').forEach(input=>{studentInfoFields[input.dataset.contractStudentField]=input.value;});
+ const record={studentId:student.id,studentName:studentInfoFields.studentName||student.name,parentEmail:studentInfoFields.parentEmail||student.email,studentInfoFields,customSections:getContractCustomSectionValues(),purchasedClasses:Number(studentInfoFields.purchasedClasses??packageCounts.purchased),bonusClasses:Number(studentInfoFields.bonusClasses??packageCounts.bonus),totalClasses:Number(studentInfoFields.totalClasses??packageCounts.total),currency,pricePerClass,totalPackageAmount,includeSchedule:true,scheduleText:document.getElementById('contractScheduleText')?.value?.trim()||getStudentContractScheduleText(student),submittedAt:savedAt,savedAt,status:'Completed',packageId:getCurrentStudentPackage(student)?.id||student.currentPackageId||'',packageName:student.packageName||''};
  contracts[student.id]=record;
  saveStudentContracts(contracts);
  /* Immediately keep the saved contract available to Student All Record.
@@ -23005,74 +23023,101 @@ function subscriptionFileToDataURL(file){
   });
 }
 
-let subscriptionPaymentSubmitting=false;
 async function submitSubscriptionPayment(){
   const message=document.getElementById('subscriptionSubmitMessage');
-  const submitButton=document.querySelector('[onclick*="submitSubscriptionPayment"]');
   const method='GCash';
   const methodInput=document.getElementById('subscriptionPaymentMethod');if(methodInput)methodInput.value='GCash';
   const reference=String(document.getElementById('subscriptionReference')?.value||'').trim();
-  const referenceKey=reference.replace(/\s+/g,'').toUpperCase();
   const note=String(document.getElementById('subscriptionNote')?.value||'').trim();
   const proofFile=document.getElementById('subscriptionProof')?.files?.[0]||null;
   if(message)message.textContent='';
-  if(subscriptionPaymentSubmitting){if(message)message.textContent='Your payment request is already being processed. Please wait.';return;}
   if(!currentUser){if(message)message.textContent='Please log in first.';return;}
+  if(!method){if(message)message.textContent='Please choose a payment method.';return;}
   if(!reference){if(message)message.textContent='Please enter your payment reference number.';return;}
-  subscriptionPaymentSubmitting=true;
-  if(submitButton){submitButton.disabled=true;submitButton.dataset.originalText=submitButton.textContent;submitButton.textContent='Submitting…';}
   try{
-    const local=getLocalSubscriptionRequests();
-    const localDuplicate=local.find(r=>String(r.user_id||'')===String(currentUser.id)&&String(r.reference_number||'').replace(/\s+/g,'').toUpperCase()===referenceKey);
-    if(localDuplicate){
-      if(message){message.textContent=`This reference number already has a payment request (${localDuplicate.submission_number||'existing submission'}). No duplicate was created.`;message.style.display='block';}
-      return;
-    }
-    if(typeof supabaseClient==='undefined'||!supabaseClient)throw new Error('Supabase connection is not initialized. No payment request was submitted.');
-    const {data:existingPayment,error:lookupError}=await supabaseClient.from('payments').select('id,reference_number,status,created_at').eq('user_id',currentUser.id).eq('reference_number',reference).limit(1).maybeSingle();
-    if(lookupError)throw new Error('Could not verify whether this reference number was already submitted: '+lookupError.message);
-    if(existingPayment){
-      if(message){message.textContent=`This reference number is already recorded as ${String(existingPayment.status||'PENDING').toUpperCase()}. No duplicate payment request was created.`;message.style.display='block';}
-      renderSubscriptionHistory();
-      return;
-    }
     let proofData='';
     if(proofFile){
       if(proofFile.size>2*1024*1024)throw new Error('Payment proof must be 2 MB or smaller.');
       proofData=await subscriptionFileToDataURL(proofFile);
     }
-    const submissionNumber=String(Math.floor(10000000+Math.random()*90000000));
-    const now=new Date().toISOString();
-    const request={submission_number:submissionNumber,user_id:currentUser.id,email:currentUser.email||'',payment_type:'MONTHLY',amount:TEACHER_SUBSCRIPTION_PRICE,payment_method:method,reference_number:reference,payment_date:now,status:'PENDING',notes:note,proof_name:proofFile?.name||'',proof_data:proofData,created_at:now};
-    const {error:insertError}=await supabaseClient.from('payments').insert([{
-      user_id:currentUser.id,payment_type:'MONTHLY',amount:TEACHER_SUBSCRIPTION_PRICE,payment_method:method,reference_number:reference,payment_date:now,status:'PENDING',
-      notes:JSON.stringify({submission_number:submissionNumber,email:currentUser.email||'',teacher_email:currentUser.email||'',teacher_name:currentUser.user_metadata?.full_name||currentUser.user_metadata?.name||currentUser.email||'Teacher',note,proof_name:proofFile?.name||'',proof_data:proofData})
-    }]);
-    if(insertError){
-      const duplicate=/duplicate|unique/i.test(String(insertError.message||''));
-      if(duplicate){if(message){message.textContent='This reference number has already been submitted. No duplicate request was created.';message.style.display='block';}return;}
-      throw insertError;
+    const submissionNumber = String(Math.floor(10000000 + Math.random() * 90000000));
+    const request={
+      submission_number:submissionNumber,
+      user_id:currentUser.id,
+      email:currentUser.email||'',
+      payment_type:'MONTHLY',
+      amount:TEACHER_SUBSCRIPTION_PRICE,
+      payment_method:method,
+      reference_number:reference,
+      payment_date:new Date().toISOString(),
+      status:'PENDING',
+      notes:note,
+      proof_name:proofFile?.name||'',
+      proof_data:proofData,
+      created_at:new Date().toISOString()
+    };
+
+    /* Save locally first so the teacher never loses the submission if the network fails. */
+    const local=getLocalSubscriptionRequests();
+    local.push(request);
+    saveLocalSubscriptionRequests(local);
+
+    let remoteSaved=false;
+    let remoteSaveError='';
+    if(typeof supabaseClient!=='undefined'&&supabaseClient){
+      try{
+        const {error}=await supabaseClient.from('payments').insert([{
+          user_id:currentUser.id,
+          payment_type:'MONTHLY',
+          amount:TEACHER_SUBSCRIPTION_PRICE,
+          payment_method:method,
+          reference_number:reference,
+          payment_date:new Date().toISOString(),
+          status:'PENDING',
+          notes:JSON.stringify({submission_number:submissionNumber,email:currentUser.email||'',teacher_email:currentUser.email||'',teacher_name:currentUser.user_metadata?.full_name||currentUser.user_metadata?.name||currentUser.email||'Teacher',note,proof_name:proofFile?.name||'',proof_data:proofData})
+        }]);
+        if(error)throw error;
+        remoteSaved=true;
+      }catch(dbError){
+        remoteSaveError=dbError?.message||'Database insert failed';
+        console.error('Payment is saved locally but not in the admin database:',dbError);
+      }
+    }else{
+      remoteSaveError='Supabase connection is not initialized.';
     }
-    local.push(request);saveLocalSubscriptionRequests(local);
+
+    // A submitted request grants temporary in-memory access only; the normal
+    // subscription gate remains in place after a reload until Teacher Danyeal approves it.
     portalTemporaryUnlockUntilVerification=true;
     portalSubscriptionGateMessage='Your ₱69 payment request is pending verification. Temporary portal access is available for this session only.';
     updateTemporaryPaymentDashboardNotice();
-    if(message){message.textContent=`Payment submitted successfully. Submission No. ${submissionNumber}.`;message.style.display='block';message.style.color='#087e8b';}
+    if(message){
+      message.textContent=remoteSaved
+        ? `Payment submitted successfully. Submission No. ${submissionNumber}. Temporary portal access is enabled for this session while Teacher Danyeal verifies your payment.`
+        : `Submission No. ${submissionNumber} was saved on this device only; it was NOT sent to the Admin Portal. Database error: ${remoteSaveError}. Temporary access is enabled for this session only, but please fix the connection before relying on this submission.`;
+      message.style.display='block';
+      message.style.color='#087e8b';
+    }
     const refEl=document.getElementById('subscriptionReference');if(refEl)refEl.value='';
     const noteEl=document.getElementById('subscriptionNote');if(noteEl)noteEl.value='';
     const proofEl=document.getElementById('subscriptionProof');if(proofEl)proofEl.value='';
     renderSubscriptionHistory();
-    const submissionNumberLabel=document.getElementById('subscriptionSubmittedNumber');if(submissionNumberLabel)submissionNumberLabel.textContent=submissionNumber;
-    const modalText=document.querySelector('#subscriptionSubmittedModal p');if(modalText)modalText.innerHTML='Your ₱69 monthly subscription payment was submitted successfully. Your portal access is <strong>temporarily unlocked</strong> while you wait for Teacher Danyeal to verify your payment.';
+    const submissionNumberLabel=document.getElementById('subscriptionSubmittedNumber');
+    if(submissionNumberLabel)submissionNumberLabel.textContent=submissionNumber;
+    const modalText=document.querySelector('#subscriptionSubmittedModal p');
+    if(modalText){
+      modalText.innerHTML=remoteSaved
+        ? 'Your ₱69 monthly subscription payment was submitted successfully. Your portal access is <strong>temporarily unlocked</strong> while you wait for Teacher Danyeal to verify your payment.'
+        : 'Your submission number was generated and saved on this device, but the payment could not be sent to the Admin Portal. Please contact Teacher Danyeal and share the number below. Your access is temporarily unlocked for this session only.';
+    }
     showSubscriptionSubmittedModal();
   }catch(err){
     console.error('Subscription payment submission failed:',err);
-    if(message){message.textContent='Payment error: '+(err?.message||'Unknown error');message.style.display='block';message.style.color='#b42318';}
-  }finally{
-    subscriptionPaymentSubmitting=false;
-    if(submitButton){submitButton.disabled=false;submitButton.textContent=submitButton.dataset.originalText||'Submit Payment';delete submitButton.dataset.originalText;}
+    if(message){
+      message.textContent='Payment error: ' + (err?.message || 'Unknown error');
+    }
   }
-}
+  }
   </script>
 
 
@@ -23715,9 +23760,14 @@ function downloadAvailableScheduleImage(){
    while(over()&&guard++<200){
     const blocks=[...page.children].filter(n=>!n.classList.contains('contract-inline-image-wrap')&&!n.classList.contains('contract-editor-page-break-label'));
     if(blocks.length<=1)break;
-    const candidate=blocks[blocks.length-1];
+    let candidate=blocks[blocks.length-1];
     if(!next){next=document.createElement('div');next.className='contract-editor-page';next.contentEditable='true';next.dataset.contractEditorPage='1';e.appendChild(next);pages=window.contractEditorPages();}
-    next.insertBefore(candidate,next.firstChild);
+    if(candidate && /^(UL|OL)$/.test(candidate.tagName) && candidate.children.length>1){
+      const listTag=candidate.tagName.toLowerCase();let nextList=next.firstElementChild;
+      if(!nextList||nextList.tagName!==candidate.tagName){nextList=document.createElement(listTag);next.insertBefore(nextList,next.firstChild);}
+      while(candidate.children.length>1 && candidate.getBoundingClientRect().bottom>page.getBoundingClientRect().bottom-parseFloat(getComputedStyle(page).paddingBottom)-2){nextList.insertBefore(candidate.lastElementChild,nextList.firstChild);}
+      if(!candidate.children.length)candidate.remove();
+    }else next.insertBefore(candidate,next.firstChild);
    }
   }
   window.contractEditorPages().forEach((p,i)=>{p.dataset.pageNumber=String(i+1);p.querySelectorAll('.contract-inline-image-wrap').forEach(img=>window.syncContractImagePosition(img));});
@@ -23763,8 +23813,12 @@ function downloadAvailableScheduleImage(){
 
 <style id="contract-editor-page-one-info-match-v2">
 /* Editor and Preview use the same Legal page box, margins and page-one header. */
-#contractAgreementEditor .contract-editor-page{padding:28px 38px!important;aspect-ratio:8.5/14!important;height:auto!important;min-height:0!important;overflow:hidden!important;}
-#contractAgreementEditor .contract-editor-page:first-child{padding-top:28px!important;}
+#contractAgreementEditor .contract-editor-page{padding:22px 24px!important;aspect-ratio:8.5/14!important;height:auto!important;min-height:0!important;overflow:hidden!important;}
+#contractAgreementEditor .contract-editor-page-header{margin-bottom:8px!important;}
+#contractAgreementEditor .contract-editor-page-header .pdf-page-header{padding:14px 18px!important;margin-bottom:10px!important;}
+#contractAgreementEditor .contract-editor-page-header .pdf-info-bullets{row-gap:5px!important;margin-bottom:8px!important;}
+#contractAgreementEditor .contract-editor-page-header .pdf-info-bullet{padding:5px 7px!important;}
+#contractAgreementEditor .contract-editor-page:first-child{padding-top:22px!important;}
 #contractAgreementEditor .contract-editor-page-header{display:block!important;width:100%!important;margin:0 0 12px!important;box-sizing:border-box!important;pointer-events:none!important;}
 #contractAgreementEditor .contract-editor-page-header .pdf-page-header{background:var(--global-accent-soft,#e7ffff)!important;border:2px solid var(--global-accent)!important;border-radius:20px!important;padding:22px 24px!important;margin:0 0 16px!important;min-height:92px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;box-sizing:border-box!important;}
 #contractAgreementEditor .contract-editor-page-header .pdf-page-header h1{font-size:22px!important;line-height:1.2!important;margin:0 0 7px!important;color:var(--global-accent-dark,#00bcbc)!important;text-align:center!important;}
@@ -23777,6 +23831,23 @@ function downloadAvailableScheduleImage(){
 #contractAgreementEditor .contract-editor-page-header + *{margin-top:0!important;}
 /* Preview page uses the same CSS dimensions as the editor page; PDF output still maps to Legal paper. */
 .contract-pdf-preview-pages .contract-legal-portrait-page-final{padding:28px 38px!important;}
+</style>
+
+
+<style id="custom-student-field-three-dot-menu-v1">
+.custom-student-field-head{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative}
+.custom-student-field-menu{position:relative;flex:0 0 auto}
+.custom-student-field-menu>summary{list-style:none;cursor:pointer;width:30px;height:28px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;line-height:1;user-select:none}
+.custom-student-field-menu>summary::-webkit-details-marker{display:none}
+.custom-student-field-menu-pop{position:absolute;right:0;top:calc(100% + 5px);z-index:10050;min-width:150px;padding:5px;background:#fff;border:1px solid #d0d5dd;border-radius:9px;box-shadow:0 8px 24px rgba(16,24,40,.16)}
+.custom-student-field-menu-pop button{display:block;width:100%;border:0;background:#fff;text-align:left;padding:8px 10px;border-radius:6px;font-size:12px;cursor:pointer}
+.custom-student-field-menu-pop button:hover{background:#f2f4f7}.custom-student-field-menu-pop button.delete{color:#b42318}
+</style>
+
+
+<style id="contract-student-info-editable-fields-v1">
+#contractStudentInfo .contract-info-box input.contract-student-info-input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #d0d5dd;border-radius:7px;padding:7px 8px;font:inherit;font-size:12px;background:#fff;color:#111}
+#contractStudentInfo .contract-info-box input.contract-student-info-input:focus,#contractStudentInfo .contract-info-box textarea:focus{outline:2px solid rgba(0,205,210,.22);border-color:#00bfc4}
 </style>
 
 </body>
