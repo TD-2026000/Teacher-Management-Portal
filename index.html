@@ -6069,6 +6069,8 @@ onclick="if(event.target===this) closeAddStudent()"
 <div><label>Classes</label><input id="newStudentClasses" placeholder="e.g. 20 Classes"></div>
 <div><label>Bonus / Free Lesson</label><input id="newStudentBonusFreeLessons" type="number" min="0" step="1" value="0" placeholder="e.g. 2"></div>
 <div><label>Additional Lessons</label><input id="newStudentAdditionalLessons" type="number" min="0" step="1" value="0" placeholder="e.g. 5"></div>
+<div><label>Start Date</label><input id="newStudentStartDate" type="date"></div>
+<div><label>Status</label><select id="newStudentStatus"><option>Active</option><option>Completed</option></select></div>
 
 <div id="newCustomStudentFields" class="custom-student-fields-form"></div>
 
@@ -7385,6 +7387,8 @@ onclick="if(event.target===this) closeEditStudent()"
       <div class="edit-student-field"><label>English Level</label><select id="editStudentLevel"><option value="">Select level</option><option>Beginner</option><option>Elementary</option><option>Pre-Intermediate</option><option>Intermediate</option><option>Upper-Intermediate</option><option>Advanced</option></select></div>
       <div class="edit-student-field"><label>Class Duration</label><select id="editStudentDuration"><option value="30 Minutes">30 Minutes</option><option value="40 Minutes">40 Minutes</option><option value="50 Minutes">50 Minutes</option></select></div>
       <div class="edit-student-field"><label>Classes</label><input id="editStudentClasses" placeholder="e.g. 20 Classes"></div>
+      <div class="edit-student-field"><label>Bonus / Free Lesson</label><input id="editStudentBonusFreeLessons" type="number" min="0" step="1" value="0"></div>
+      <div class="edit-student-field"><label>Additional Lessons</label><input id="editStudentAdditionalLessons" type="number" min="0" step="1" value="0"></div>
       <div class="edit-student-field"><label>Start Date</label><input id="editStudentStartDate" type="date"><div class="small" style="margin-top:4px">The saved start date of the student's current classes.</div></div>
       <div class="edit-student-field"><label>Status</label><select id="editStudentStatus"><option>Active</option><option>Completed</option></select></div>
       <div id="editCustomStudentFields" class="custom-student-fields-form"></div>
@@ -11712,17 +11716,24 @@ function collectAndStoreCustomStudentFields(prefix){
    ADD STUDENT
 ========================================================= */
 
+function getTeacherStudentIdPrefix(){
+  const meta=currentUser?.user_metadata||{};
+  const teacherName=String(meta.full_name||meta.name||meta.display_name||'Teacher Danyeal').trim();
+  const words=teacherName.split(/\s+/).filter(Boolean);
+  const prefix=(words.length>1?(words[0][0]+words[1][0]):(words[0]||'TD').slice(0,2)).toUpperCase();
+  return /^[A-Z]{2}$/.test(prefix)?prefix:'TD';
+}
 function getNextBaseStudentId(){
   const year=String(new Date().getFullYear());
+  const prefix=getTeacherStudentIdPrefix();
   const students=getStudents();
   let highest=0;
   students.forEach(student=>{
     const raw=String(student.id||'').trim();
-    // Count only original IDs (TD-YYYYNNN); renewal IDs such as TD-YYYYNNN-1 are ignored.
-    const match=raw.match(/^TD-(\d{4})(\d+)$/i);
+    const match=raw.match(new RegExp('^'+prefix+'-(\\d{4})(\\d+)$','i'));
     if(match && match[1]===year) highest=Math.max(highest,Number(match[2])||0);
   });
-  return `TD-${year}${String(highest+1).padStart(3,'0')}`;
+  return `${prefix}-${year}${String(highest+1).padStart(4,'0')}`;
 }
 
 function openAddStudent(){
@@ -11731,10 +11742,12 @@ function openAddStudent(){
   if(!modal)return;
 
   const idInput=document.getElementById('newStudentId');
-  if(idInput){idInput.readOnly=true;idInput.value=getNextBaseStudentId();idInput.placeholder='Automatically generated Student ID';}
+  if(idInput){idInput.readOnly=false;idInput.value=getNextBaseStudentId();idInput.placeholder='Auto-generated — editable';}
   window.newStudentCustomFields={};
   renderCustomStudentFieldsForm('new',window.newStudentCustomFields);
 
+  const startDateInput=document.getElementById('newStudentStartDate');if(startDateInput)startDateInput.value=getLocalDateString(new Date());
+  const studentStatusInput=document.getElementById('newStudentStatus');if(studentStatusInput)studentStatusInput.value='Active';
   const status=document.getElementById('studentStatus');
   if(status){
     status.textContent='';
@@ -11758,7 +11771,7 @@ function closeAddStudent(){
   const saveBtn=document.getElementById('addStudentBtn');
   if(saveBtn)saveBtn.textContent='+ Add Student';
   const idInput=document.getElementById('newStudentId');
-  if(idInput){idInput.placeholder='Automatically generated Student ID';idInput.readOnly=true;idInput.value='';}
+  if(idInput){idInput.placeholder='Auto-generated — editable';idInput.readOnly=false;idInput.value='';}
 }
 
 
@@ -12099,7 +12112,6 @@ const birthday=document.getElementById('newStudentBirthday').value;
 const country=document.getElementById('newStudentCountry').value.trim();
 const email=document.getElementById('newStudentEmail').value.trim();
 const idInput=document.getElementById('newStudentId');
-if(idInput && !pendingRenewalSourceStudentId) idInput.value=getNextBaseStudentId();
 const id=String(idInput?.value||'').trim();
 const age=document.getElementById('newStudentAge').value.trim();
 const parentName=document.getElementById('newStudentParentName').value.trim();
@@ -12108,7 +12120,8 @@ const duration=document.getElementById('newStudentDuration').value;
 const packageName=document.getElementById('newStudentClasses').value.trim();
 const bonusFreeLessons=Math.max(0,Math.floor(Number(document.getElementById('newStudentBonusFreeLessons')?.value||0)||0));
 const additionalLessons=Math.max(0,Math.floor(Number(document.getElementById('newStudentAdditionalLessons')?.value||0)||0));
-const status='Active';
+const status=document.getElementById('newStudentStatus')?.value||'Active';
+const startDate=document.getElementById('newStudentStartDate')?.value||getLocalDateString(new Date());
 const scheduleData=getSchedulePickerData('new');
 const schedule=scheduleData.selected;
 const scheduleDetails=scheduleData.details;
@@ -12153,8 +12166,8 @@ const initialClasses={
   id:initialPackageId,
   packageName,
   classCount:initialClassesCount,
-  startDate:getLocalDateString(new Date()),
-  status:'Active',
+  startDate,
+  status,
   createdAt:new Date().toISOString()
 };
 
@@ -12173,6 +12186,7 @@ students.push({
   bonusFreeLessons,
   additionalLessons,
   status,
+  startDate,
   preferredSchedule:schedule,
   scheduleDetails,
   classTime,
@@ -12221,7 +12235,8 @@ if(pendingRenewalSourceStudentId) pendingRenewalSourceStudentId='';
 'newStudentParentName',
 'newStudentClasses',
 'newStudentBonusFreeLessons',
-'newStudentAdditionalLessons'
+'newStudentAdditionalLessons',
+'newStudentStartDate'
 ].forEach(id=>{
 const el=document.getElementById(id);
 if(el)el.value='';
@@ -12400,6 +12415,8 @@ document.getElementById('editStudentDuration').value=
 :'30 Minutes';
 
 document.getElementById('editStudentClasses').value=student.packageName||'';
+const editBonus=document.getElementById('editStudentBonusFreeLessons');if(editBonus)editBonus.value=Number(student.bonusFreeLessons??student.bonusLessons??student.freeLessons??student.bonusClasses??0)||0;
+const editAdditional=document.getElementById('editStudentAdditionalLessons');if(editAdditional)editAdditional.value=Number(student.additionalLessons??student.addedLessons??student.extraLessons??0)||0;
 
 const currentPackage=getCurrentStudentPackage(student);
 const savedStartDate=
@@ -12694,8 +12711,8 @@ parentName:document.getElementById('editStudentParentName').value.trim(),
 level:document.getElementById('editStudentLevel').value,
 duration:document.getElementById('editStudentDuration').value,
 packageName:document.getElementById('editStudentClasses').value.trim(),
-bonusFreeLessons:Math.max(0,Math.floor(Number(students[index].bonusFreeLessons ?? students[index].bonusLessons ?? students[index].freeLessons ?? students[index].bonusClasses ?? 0)||0)),
-additionalLessons:Math.max(0,Math.floor(Number(students[index].additionalLessons ?? students[index].addedLessons ?? students[index].extraLessons ?? 0)||0)),
+bonusFreeLessons:Math.max(0,Math.floor(Number(document.getElementById('editStudentBonusFreeLessons')?.value ?? students[index].bonusFreeLessons ?? students[index].bonusLessons ?? students[index].freeLessons ?? students[index].bonusClasses ?? 0)||0)),
+additionalLessons:Math.max(0,Math.floor(Number(document.getElementById('editStudentAdditionalLessons')?.value ?? students[index].additionalLessons ?? students[index].addedLessons ?? students[index].extraLessons ?? 0)||0)),
 unbookedLessons:Math.max(0,Math.floor(Number(students[index].unbookedLessons||0)||0)),
 status:document.getElementById('editStudentStatus').value,
 preferredSchedule:getSchedulePickerData('edit').selected,
@@ -22988,101 +23005,74 @@ function subscriptionFileToDataURL(file){
   });
 }
 
+let subscriptionPaymentSubmitting=false;
 async function submitSubscriptionPayment(){
   const message=document.getElementById('subscriptionSubmitMessage');
+  const submitButton=document.querySelector('[onclick*="submitSubscriptionPayment"]');
   const method='GCash';
   const methodInput=document.getElementById('subscriptionPaymentMethod');if(methodInput)methodInput.value='GCash';
   const reference=String(document.getElementById('subscriptionReference')?.value||'').trim();
+  const referenceKey=reference.replace(/\s+/g,'').toUpperCase();
   const note=String(document.getElementById('subscriptionNote')?.value||'').trim();
   const proofFile=document.getElementById('subscriptionProof')?.files?.[0]||null;
   if(message)message.textContent='';
+  if(subscriptionPaymentSubmitting){if(message)message.textContent='Your payment request is already being processed. Please wait.';return;}
   if(!currentUser){if(message)message.textContent='Please log in first.';return;}
-  if(!method){if(message)message.textContent='Please choose a payment method.';return;}
   if(!reference){if(message)message.textContent='Please enter your payment reference number.';return;}
+  subscriptionPaymentSubmitting=true;
+  if(submitButton){submitButton.disabled=true;submitButton.dataset.originalText=submitButton.textContent;submitButton.textContent='Submitting…';}
   try{
+    const local=getLocalSubscriptionRequests();
+    const localDuplicate=local.find(r=>String(r.user_id||'')===String(currentUser.id)&&String(r.reference_number||'').replace(/\s+/g,'').toUpperCase()===referenceKey);
+    if(localDuplicate){
+      if(message){message.textContent=`This reference number already has a payment request (${localDuplicate.submission_number||'existing submission'}). No duplicate was created.`;message.style.display='block';}
+      return;
+    }
+    if(typeof supabaseClient==='undefined'||!supabaseClient)throw new Error('Supabase connection is not initialized. No payment request was submitted.');
+    const {data:existingPayment,error:lookupError}=await supabaseClient.from('payments').select('id,reference_number,status,created_at').eq('user_id',currentUser.id).eq('reference_number',reference).limit(1).maybeSingle();
+    if(lookupError)throw new Error('Could not verify whether this reference number was already submitted: '+lookupError.message);
+    if(existingPayment){
+      if(message){message.textContent=`This reference number is already recorded as ${String(existingPayment.status||'PENDING').toUpperCase()}. No duplicate payment request was created.`;message.style.display='block';}
+      renderSubscriptionHistory();
+      return;
+    }
     let proofData='';
     if(proofFile){
       if(proofFile.size>2*1024*1024)throw new Error('Payment proof must be 2 MB or smaller.');
       proofData=await subscriptionFileToDataURL(proofFile);
     }
-    const submissionNumber = String(Math.floor(10000000 + Math.random() * 90000000));
-    const request={
-      submission_number:submissionNumber,
-      user_id:currentUser.id,
-      email:currentUser.email||'',
-      payment_type:'MONTHLY',
-      amount:TEACHER_SUBSCRIPTION_PRICE,
-      payment_method:method,
-      reference_number:reference,
-      payment_date:new Date().toISOString(),
-      status:'PENDING',
-      notes:note,
-      proof_name:proofFile?.name||'',
-      proof_data:proofData,
-      created_at:new Date().toISOString()
-    };
-
-    /* Save locally first so the teacher never loses the submission if the network fails. */
-    const local=getLocalSubscriptionRequests();
-    local.push(request);
-    saveLocalSubscriptionRequests(local);
-
-    let remoteSaved=false;
-    let remoteSaveError='';
-    if(typeof supabaseClient!=='undefined'&&supabaseClient){
-      try{
-        const {error}=await supabaseClient.from('payments').insert([{
-          user_id:currentUser.id,
-          payment_type:'MONTHLY',
-          amount:TEACHER_SUBSCRIPTION_PRICE,
-          payment_method:method,
-          reference_number:reference,
-          payment_date:new Date().toISOString(),
-          status:'PENDING',
-          notes:JSON.stringify({submission_number:submissionNumber,email:currentUser.email||'',teacher_email:currentUser.email||'',teacher_name:currentUser.user_metadata?.full_name||currentUser.user_metadata?.name||currentUser.email||'Teacher',note,proof_name:proofFile?.name||'',proof_data:proofData})
-        }]);
-        if(error)throw error;
-        remoteSaved=true;
-      }catch(dbError){
-        remoteSaveError=dbError?.message||'Database insert failed';
-        console.error('Payment is saved locally but not in the admin database:',dbError);
-      }
-    }else{
-      remoteSaveError='Supabase connection is not initialized.';
+    const submissionNumber=String(Math.floor(10000000+Math.random()*90000000));
+    const now=new Date().toISOString();
+    const request={submission_number:submissionNumber,user_id:currentUser.id,email:currentUser.email||'',payment_type:'MONTHLY',amount:TEACHER_SUBSCRIPTION_PRICE,payment_method:method,reference_number:reference,payment_date:now,status:'PENDING',notes:note,proof_name:proofFile?.name||'',proof_data:proofData,created_at:now};
+    const {error:insertError}=await supabaseClient.from('payments').insert([{
+      user_id:currentUser.id,payment_type:'MONTHLY',amount:TEACHER_SUBSCRIPTION_PRICE,payment_method:method,reference_number:reference,payment_date:now,status:'PENDING',
+      notes:JSON.stringify({submission_number:submissionNumber,email:currentUser.email||'',teacher_email:currentUser.email||'',teacher_name:currentUser.user_metadata?.full_name||currentUser.user_metadata?.name||currentUser.email||'Teacher',note,proof_name:proofFile?.name||'',proof_data:proofData})
+    }]);
+    if(insertError){
+      const duplicate=/duplicate|unique/i.test(String(insertError.message||''));
+      if(duplicate){if(message){message.textContent='This reference number has already been submitted. No duplicate request was created.';message.style.display='block';}return;}
+      throw insertError;
     }
-
-    // A submitted request grants temporary in-memory access only; the normal
-    // subscription gate remains in place after a reload until Teacher Danyeal approves it.
+    local.push(request);saveLocalSubscriptionRequests(local);
     portalTemporaryUnlockUntilVerification=true;
     portalSubscriptionGateMessage='Your ₱69 payment request is pending verification. Temporary portal access is available for this session only.';
     updateTemporaryPaymentDashboardNotice();
-    if(message){
-      message.textContent=remoteSaved
-        ? `Payment submitted successfully. Submission No. ${submissionNumber}. Temporary portal access is enabled for this session while Teacher Danyeal verifies your payment.`
-        : `Submission No. ${submissionNumber} was saved on this device only; it was NOT sent to the Admin Portal. Database error: ${remoteSaveError}. Temporary access is enabled for this session only, but please fix the connection before relying on this submission.`;
-      message.style.display='block';
-      message.style.color='#087e8b';
-    }
+    if(message){message.textContent=`Payment submitted successfully. Submission No. ${submissionNumber}.`;message.style.display='block';message.style.color='#087e8b';}
     const refEl=document.getElementById('subscriptionReference');if(refEl)refEl.value='';
     const noteEl=document.getElementById('subscriptionNote');if(noteEl)noteEl.value='';
     const proofEl=document.getElementById('subscriptionProof');if(proofEl)proofEl.value='';
     renderSubscriptionHistory();
-    const submissionNumberLabel=document.getElementById('subscriptionSubmittedNumber');
-    if(submissionNumberLabel)submissionNumberLabel.textContent=submissionNumber;
-    const modalText=document.querySelector('#subscriptionSubmittedModal p');
-    if(modalText){
-      modalText.innerHTML=remoteSaved
-        ? 'Your ₱69 monthly subscription payment was submitted successfully. Your portal access is <strong>temporarily unlocked</strong> while you wait for Teacher Danyeal to verify your payment.'
-        : 'Your submission number was generated and saved on this device, but the payment could not be sent to the Admin Portal. Please contact Teacher Danyeal and share the number below. Your access is temporarily unlocked for this session only.';
-    }
+    const submissionNumberLabel=document.getElementById('subscriptionSubmittedNumber');if(submissionNumberLabel)submissionNumberLabel.textContent=submissionNumber;
+    const modalText=document.querySelector('#subscriptionSubmittedModal p');if(modalText)modalText.innerHTML='Your ₱69 monthly subscription payment was submitted successfully. Your portal access is <strong>temporarily unlocked</strong> while you wait for Teacher Danyeal to verify your payment.';
     showSubscriptionSubmittedModal();
   }catch(err){
     console.error('Subscription payment submission failed:',err);
-    if(message){
-      message.textContent='Payment error: ' + (err?.message || 'Unknown error');
-    }
+    if(message){message.textContent='Payment error: '+(err?.message||'Unknown error');message.style.display='block';message.style.color='#b42318';}
+  }finally{
+    subscriptionPaymentSubmitting=false;
+    if(submitButton){submitButton.disabled=false;submitButton.textContent=submitButton.dataset.originalText||'Submit Payment';delete submitButton.dataset.originalText;}
   }
-  }
+}
   </script>
 
 
