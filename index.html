@@ -6138,10 +6138,21 @@ onclick="if(event.target===this) closeAddStudent()"
         <h2>STUDENT CONTRACT</h2>
       </div>
 
+      <div class="contract-info-include-control" style="display:flex;align-items:center;gap:9px;padding:10px 12px;margin:0 0 10px;border:1px solid #d9e2ec;border-radius:9px;background:#f8fbff;font-size:13px;font-weight:700">
+        <input type="checkbox" id="contractIncludeStudentInfo" checked onchange="renderContractEditorPageOneHeader()" style="width:17px;height:17px;accent-color:#00cfd0">
+        <label for="contractIncludeStudentInfo" style="cursor:pointer">Add Student Information in the Contract</label>
+      </div>
       <div class="contract-student-info" id="contractStudentInfo"></div>
 
       <div class="contract-section contract-custom-section contract-master-agreement"><h3>CONTRACT AGREEMENT / TERMS</h3>
         <div class="contract-rich-editor-wrap">
+          <div class="contract-template-toolbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 10px;margin-bottom:8px;border:1px solid #d9e2ec;border-radius:9px;background:#f8fbff">
+            <label for="contractTemplateSelect" style="font-size:12px;font-weight:700">Saved Agreement &amp; Terms</label>
+            <select id="contractTemplateSelect" class="rich-select" style="min-width:210px;max-width:100%" onchange="applyStudentContractTemplate(this.value)"><option value="">Start with a blank agreement</option></select>
+            <button type="button" class="rich-btn" onclick="saveStudentContractTemplate()">Save as Template</button>
+            <button type="button" class="rich-btn" onclick="renameStudentContractTemplate()">Rename</button>
+            <button type="button" class="rich-btn" onclick="deleteStudentContractTemplate()">Delete</button>
+          </div>
           <div class="contract-rich-toolbar" id="contractRichToolbar" role="toolbar" aria-label="Contract document formatting toolbar">
             <button type="button" class="rich-btn" data-cmd="undo" title="Undo" aria-label="Undo">↶</button>
             <button type="button" class="rich-btn" data-cmd="redo" title="Redo" aria-label="Redo">↷</button>
@@ -19815,12 +19826,13 @@ function loadStudentContract(){loadStudentContractDetails(contractSelectedStuden
 function contractSignatureBlockHtml(student,parentNameOverride='',teacherNameOverride=''){
  const parent=String(parentNameOverride||student?.parentName||'').trim()||'Parent Name';
  const teacher=String(teacherNameOverride||getTeacherContractDisplayName()||'Teacher').trim()||'Teacher';
- return `<div class="contract-signature-block" contenteditable="true" data-contract-signatures="true"><div class="contract-signature-column"><div class="contract-signature-line"></div><div class="contract-signature-name"><strong>${escapeHtml(parent)}</strong></div><div class="contract-signature-label">Parent's Name &amp; Signature</div></div><div class="contract-signature-column"><div class="contract-signature-line"></div><div class="contract-signature-name"><strong>${escapeHtml(teacher)}</strong></div><div class="contract-signature-label">Teacher's Name &amp; Signature</div></div></div>`;
+ return `<div class="contract-signature-block" contenteditable="false" data-contract-signatures="true" aria-label="Automatically aligned parent and teacher signature lines"><div class="contract-signature-column"><div class="contract-signature-line"></div><div class="contract-signature-name"><strong>${escapeHtml(parent)}</strong></div><div class="contract-signature-label">Parent's Name &amp; Signature</div></div><div class="contract-signature-column"><div class="contract-signature-line"></div><div class="contract-signature-name"><strong>${escapeHtml(teacher)}</strong></div><div class="contract-signature-label">Teacher's Name &amp; Signature</div></div></div>`;
 }
 function ensureContractSignatureBlock(student){
  const editor=document.getElementById('contractAgreementEditor'); if(!editor||!student)return;
  let block=editor.querySelector('.contract-signature-block');
  if(!block){ editor.insertAdjacentHTML('beforeend',contractSignatureBlockHtml(student)); block=editor.querySelector('.contract-signature-block'); }
+ if(block){block.setAttribute('contenteditable','false');block.setAttribute('draggable','false');block.querySelectorAll('*').forEach(el=>el.setAttribute('contenteditable','false'));}
  if(block && !block.dataset.contractUserEdited){
    const cols=block.querySelectorAll('.contract-signature-column');
    if(cols[0]){const n=cols[0].querySelector('.contract-signature-name');if(n)n.innerHTML=`<strong>${escapeHtml(student.parentName||'Parent Name')}</strong>`;}
@@ -20068,6 +20080,8 @@ function renderContractEditorPageOneHeader(){
  const h1=document.createElement('h1');h1.textContent=getTeacherContractTitle();
  const h2=document.createElement('h2');h2.textContent='STUDENT CONTRACT';
  title.append(h1,h2);header.appendChild(title);
+ const includeStudentInfo=document.getElementById('contractIncludeStudentInfo')?.checked!==false;
+ if(includeStudentInfo){
  const infoGrid=document.createElement('div');infoGrid.className='pdf-info-bullets';
  [...info.querySelectorAll('.contract-info-box')].forEach(box=>{
    const label=box.querySelector('label')?.textContent?.trim()||'';
@@ -20087,10 +20101,67 @@ function renderContractEditorPageOneHeader(){
    row.append(strong,value);infoGrid.appendChild(row);
  });
  header.appendChild(infoGrid);
+ }
  const agreementTitle=document.createElement('h3');agreementTitle.className='contract-editor-page-agreement-title';agreementTitle.textContent='CONTRACT AGREEMENT / TERMS';header.appendChild(agreementTitle);
  first.insertBefore(header,first.firstChild);
  requestAnimationFrame(()=>{if(typeof window.flowContractEditorOverflow==='function')window.flowContractEditorOverflow();});
 }
+function contractTemplateStorageKey(){
+ const teacherId=String(currentUser?.id||getTeacherProfile()?.id||getTeacherContractDisplayName()||'teacher').trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'_');
+ return `eskool_contract_agreement_templates_v1_${teacherId}`;
+}
+function getStudentContractTemplates(){try{const v=JSON.parse(localStorage.getItem(contractTemplateStorageKey())||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
+function saveStudentContractTemplates(items){localStorage.setItem(contractTemplateStorageKey(),JSON.stringify(items||[]));}
+function contractTemplateContent(){
+ const editor=document.getElementById('contractAgreementEditor');if(!editor)return {html:'',text:''};
+ const clone=editor.cloneNode(true);clone.querySelectorAll('.contract-signature-block,.contract-inline-image-wrap,.contract-editor-page-header,.contract-editor-page-break-label,.contract-image-controls,.contract-image-resize-handle').forEach(n=>n.remove());
+ clone.querySelectorAll('.contract-editor-page').forEach(page=>{const frag=document.createDocumentFragment();while(page.firstChild)frag.appendChild(page.firstChild);page.replaceWith(frag);});
+ return {html:clone.innerHTML.trim(),text:(clone.innerText||clone.textContent||'').trim()};
+}
+function refreshContractTemplateSelect(selected=''){
+ const select=document.getElementById('contractTemplateSelect');if(!select)return;
+ const templates=getStudentContractTemplates();
+ select.innerHTML='<option value="">Start with a blank agreement</option>'+templates.map(t=>`<option value="${escapeAttr(t.id)}">${escapeHtml(t.name||'Untitled Agreement')}</option>`).join('');
+ select.value=selected||'';
+}
+function resetContractEditorForContent(html=''){
+ const editor=document.getElementById('contractAgreementEditor');if(!editor)return;
+ window.clearTimeout(editor._contractPageFlowTimer);window.clearTimeout(editor._contractResizeFlowTimer);
+ editor.classList.remove('contract-paged-editor');delete editor.dataset.pagedReady;delete editor.dataset.activePage;
+ editor.innerHTML=html||'';
+ const student=getStudents().find(s=>String(s.id)===String(contractSelectedStudentId));
+ if(student)ensureContractSignatureBlock(student);
+ ensureContractEditorPages();wireContractInlineImages();
+ const hidden=document.getElementById('contractAgreementText');if(hidden)hidden.value=(editor.innerText||editor.textContent||'').trim();
+ requestAnimationFrame(()=>{renderContractEditorPageOneHeader();if(typeof window.flowContractEditorOverflow==='function')window.flowContractEditorOverflow();});
+}
+function applyStudentContractTemplate(id){
+ const editor=document.getElementById('contractAgreementEditor');if(!editor)return;
+ if(!id){resetContractEditorForContent('');refreshContractTemplateSelect('');return;}
+ const template=getStudentContractTemplates().find(t=>String(t.id)===String(id));if(!template)return;
+ resetContractEditorForContent(template.html||'');
+ refreshContractTemplateSelect(id);
+}
+function saveStudentContractTemplate(){
+ const content=contractTemplateContent();if(!content.text){alert('Please type your Agreement & Terms before saving a template.');return;}
+ const name=prompt('Name this Agreement & Terms template:','My Student Agreement');if(!name||!name.trim())return;
+ const items=getStudentContractTemplates();const id='tpl_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+ items.push({id,name:name.trim(),html:content.html,text:content.text,updatedAt:new Date().toISOString()});
+ saveStudentContractTemplates(items);refreshContractTemplateSelect(id);alert('Agreement & Terms template saved. You can reuse it for other students under this teacher account.');
+}
+function renameStudentContractTemplate(){
+ const select=document.getElementById('contractTemplateSelect'),id=select?.value;if(!id){alert('Please select a saved template first.');return;}
+ const items=getStudentContractTemplates(),item=items.find(t=>String(t.id)===String(id));if(!item)return;
+ const name=prompt('Rename this Agreement & Terms template:',item.name||'');if(!name||!name.trim())return;
+ item.name=name.trim();item.updatedAt=new Date().toISOString();saveStudentContractTemplates(items);refreshContractTemplateSelect(id);
+}
+function deleteStudentContractTemplate(){
+ const select=document.getElementById('contractTemplateSelect'),id=select?.value;if(!id){alert('Please select a saved template first.');return;}
+ const items=getStudentContractTemplates(),item=items.find(t=>String(t.id)===String(id));if(!item)return;
+ if(!confirm(`Delete the template "${item.name}"? This will not delete any student's saved contract.`))return;
+ saveStudentContractTemplates(items.filter(t=>String(t.id)!==String(id)));refreshContractTemplateSelect('');
+}
+
 function loadStudentContractDetails(id, options={}){
  contractSelectedStudentId=id||'';contractFileData={teacher:null,parent:null};const w=document.getElementById('contractWorkspace'),e=document.getElementById('contractError'),input=document.getElementById('contractFileInput'),preview=document.getElementById('contractPreview'),name=document.getElementById('contractFileName'),status=document.getElementById('contractStatusText');
  if(e)e.textContent='';
@@ -20105,11 +20176,12 @@ function loadStudentContractDetails(id, options={}){
  const renewalPending=false; const savedContract=getStudentContracts()[id];
  const custom=savedContract?.customSections||{};
  const agreementEl=document.getElementById('contractAgreementText');
- const defaultAgreementText=DEFAULT_STUDENT_CONTRACT_AGREEMENT.trim();
  const savedAgreementText=custom.agreementText || [custom.classArrangement,custom.lessonMaterials,custom.packagePayment].filter(Boolean).join('\n\n') || '';
- if(agreementEl) agreementEl.value=savedAgreementText || defaultAgreementText;
+ if(agreementEl) agreementEl.value=savedAgreementText;
  const agreementEditor=document.getElementById('contractAgreementEditor');
- if(agreementEditor){ window.clearTimeout(agreementEditor._contractPageFlowTimer); window.clearTimeout(agreementEditor._contractResizeFlowTimer); agreementEditor.classList.remove('contract-paged-editor'); delete agreementEditor.dataset.pagedReady; delete agreementEditor.dataset.activePage; agreementEditor.innerHTML=custom.agreementHtml || (savedAgreementText ? escapeHtml(savedAgreementText).replace(/\n/g,'<br>') : defaultStudentContractHtml()); }
+ if(agreementEditor){ window.clearTimeout(agreementEditor._contractPageFlowTimer); window.clearTimeout(agreementEditor._contractResizeFlowTimer); agreementEditor.classList.remove('contract-paged-editor'); delete agreementEditor.dataset.pagedReady; delete agreementEditor.dataset.activePage; agreementEditor.innerHTML=custom.agreementHtml || (savedAgreementText ? escapeHtml(savedAgreementText).replace(/\n/g,'<br>') : ''); }
+ const includeInfo=document.getElementById('contractIncludeStudentInfo');
+ if(includeInfo)includeInfo.checked=savedContract?.includeStudentInfo!==false;
  if(agreementEditor){ensureContractSignatureBlock(student);ensureContractEditorPages();wireContractInlineImages();}
  if(status)status.textContent=(student.name||'Selected');
  const packageCounts=getContractPackageCounts(student);
@@ -20144,11 +20216,19 @@ const savedStudentFields=savedContract?.studentInfoFields||{};
  ${contractField('startDate','Start Date',(current&&current.startDate)||student.startDate||'','date')}
  ${contractField('studentStatus','Status',student.status||'Active')}
  ${Object.entries(normalizeCustomStudentFields(student.customFields||{})).map(([key,value])=>contractField('custom:'+key,key,value)).join('')}`;
- info?.querySelectorAll('[data-contract-student-field]').forEach(input=>input.addEventListener('input',()=>{if(['studentName','studentId','parentName','parentEmail'].includes(input.dataset.contractStudentField))renderContractEditorPageOneHeader();}));
+ info?.querySelectorAll('[data-contract-student-field]').forEach(input=>input.addEventListener('input',()=>{
+   renderContractEditorPageOneHeader();
+   if(input.dataset.contractStudentField==='parentName'){
+     const block=document.getElementById('contractAgreementEditor')?.querySelector('.contract-signature-block');
+     const name=block?.querySelector('.contract-signature-column:first-child .contract-signature-name strong');
+     if(name)name.textContent=input.value.trim()||'Parent Name';
+   }
+ }));
 
  updateContractPackagePricing();
  renderContractEditorPageOneHeader();
  const scheduleField=document.getElementById('contractScheduleText');if(scheduleField&&!scheduleField.dataset.editorHeaderBound){scheduleField.dataset.editorHeaderBound='1';scheduleField.addEventListener('input',renderContractEditorPageOneHeader);}
+ refreshContractTemplateSelect('');
  const record=getStudentContracts()[id];
  contractSavedForStudentId=record?.submittedAt?id:''; setStudentContractActionState(!!contractSavedForStudentId); contractPreviewDataUrl='';
  if(status&&record?.submittedAt)status.textContent=`${student.name} — Submitted`;
@@ -20427,7 +20507,9 @@ async function previewStudentContract(){
  try{
   syncContractEditorBeforeAction();
   renderContractEditorPageOneHeader();
-  const {info,sections}=getContractPreviewSections();
+  const previewData=getContractPreviewSections();
+  const info=document.getElementById('contractIncludeStudentInfo')?.checked===false?'':previewData.info;
+  const sections=previewData.sections;
   let modal=document.getElementById('studentContractPreviewModal');
   if(!modal){
    modal=document.createElement('div'); modal.id='studentContractPreviewModal'; modal.className='modal-backdrop';
@@ -20449,7 +20531,7 @@ async function previewStudentContract(){
      vertical offsets of the real contract text.
   */
   const source=document.createElement('div');
-  source.innerHTML=agreementHtml || '<div>No contract agreement / terms entered yet.</div>';
+  source.innerHTML=agreementHtml || '';
   /* Refresh image coordinates from the live editor before cloning. */
   editor?.querySelectorAll('.contract-inline-image-wrap').forEach(img=>syncContractImagePosition(img));
   const liveImageMap=[...editor?.querySelectorAll('.contract-inline-image-wrap')||[]];
@@ -20700,7 +20782,7 @@ function saveStudentContract(){
  if(priceRaw!==''&&(!Number.isFinite(pricePerClass)||pricePerClass<0))return showContractError('Please enter a valid Price per Class.');
  const totalPackageAmount=pricePerClass===null?null:pricePerClass*packageCounts.purchased;
  const studentInfoFields={};document.querySelectorAll('#contractStudentInfo [data-contract-student-field]').forEach(input=>{studentInfoFields[input.dataset.contractStudentField]=input.value;});
- const record={studentId:student.id,studentName:studentInfoFields.studentName||student.name,parentEmail:studentInfoFields.parentEmail||student.email,studentInfoFields,customSections:getContractCustomSectionValues(),purchasedClasses:Number(studentInfoFields.purchasedClasses??packageCounts.purchased),bonusClasses:Number(studentInfoFields.bonusClasses??packageCounts.bonus),totalClasses:Number(studentInfoFields.totalClasses??packageCounts.total),currency,pricePerClass,totalPackageAmount,includeSchedule:true,scheduleText:document.getElementById('contractScheduleText')?.value?.trim()||getStudentContractScheduleText(student),submittedAt:savedAt,savedAt,status:'Completed',packageId:getCurrentStudentPackage(student)?.id||student.currentPackageId||'',packageName:student.packageName||''};
+ const record={studentId:student.id,studentName:studentInfoFields.studentName||student.name,parentEmail:studentInfoFields.parentEmail||student.email,studentInfoFields,customSections:getContractCustomSectionValues(),purchasedClasses:Number(studentInfoFields.purchasedClasses??packageCounts.purchased),bonusClasses:Number(studentInfoFields.bonusClasses??packageCounts.bonus),totalClasses:Number(studentInfoFields.totalClasses??packageCounts.total),currency,pricePerClass,totalPackageAmount,includeSchedule:true,includeStudentInfo:document.getElementById('contractIncludeStudentInfo')?.checked!==false,scheduleText:document.getElementById('contractScheduleText')?.value?.trim()||getStudentContractScheduleText(student),submittedAt:savedAt,savedAt,status:'Completed',packageId:getCurrentStudentPackage(student)?.id||student.currentPackageId||'',packageName:student.packageName||''};
  contracts[student.id]=record;
  saveStudentContracts(contracts);
  /* Immediately keep the saved contract available to Student All Record.
@@ -23849,6 +23931,192 @@ function downloadAvailableScheduleImage(){
 #contractStudentInfo .contract-info-box input.contract-student-info-input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #d0d5dd;border-radius:7px;padding:7px 8px;font:inherit;font-size:12px;background:#fff;color:#111}
 #contractStudentInfo .contract-info-box input.contract-student-info-input:focus,#contractStudentInfo .contract-info-box textarea:focus{outline:2px solid rgba(0,205,210,.22);border-color:#00bfc4}
 </style>
+
+
+<style id="contract-live-sync-pagination-signature-v41">
+/* Keep the existing Legal page size and narrow margins; remove oversized reserved top padding. */
+#contractAgreementEditor .contract-editor-page{padding:22px 24px!important;box-sizing:border-box!important;overflow:hidden!important;}
+#contractAgreementEditor .contract-editor-page:first-child{padding-top:22px!important;}
+#contractAgreementEditor .contract-inline-image-wrap{pointer-events:auto!important;touch-action:none!important;user-select:none!important;}
+#contractAgreementEditor .contract-inline-image-wrap img{pointer-events:auto!important;user-select:none!important;-webkit-user-drag:none!important;}
+#contractAgreementEditor .contract-image-resize-handle{pointer-events:auto!important;touch-action:none!important;}
+</style>
+<script id="contract-live-sync-pagination-signature-v41">
+(function(){
+  const $=id=>document.getElementById(id);
+  const oldLoad=window.loadStudentContractDetails;
+  if(typeof oldLoad==='function'&&!oldLoad.__v41Wrapped){
+    const wrapped=function(...args){
+      const result=oldLoad.apply(this,args);
+      setTimeout(bindLiveStudentInfo,0);
+      return result;
+    };
+    wrapped.__v41Wrapped=true;
+    window.loadStudentContractDetails=wrapped;
+  }
+  function bindLiveStudentInfo(){
+    const info=$('contractStudentInfo'); if(!info)return;
+    info.querySelectorAll('[data-contract-student-field]').forEach(el=>{
+      if(el.dataset.livePreviewBound==='1')return;
+      el.dataset.livePreviewBound='1';
+      const refresh=()=>{
+        if(typeof window.renderContractEditorPageOneHeader==='function')window.renderContractEditorPageOneHeader();
+        if(typeof window.updateContractPackagePricing==='function' && ['purchasedClasses','bonusClasses','additionalLessons','totalClasses'].includes(el.dataset.contractStudentField))window.updateContractPackagePricing();
+      };
+      el.addEventListener('input',refresh);
+      el.addEventListener('change',refresh);
+    });
+    ['contractScheduleText','contractPriceCurrency','contractPricePerClass'].forEach(id=>{
+      const el=$(id);if(!el||el.dataset.livePreviewBound==='1')return;
+      el.dataset.livePreviewBound='1';
+      el.addEventListener('input',()=>window.renderContractEditorPageOneHeader?.());
+      el.addEventListener('change',()=>window.renderContractEditorPageOneHeader?.());
+    });
+  }
+  window.makeContractImageDraggable=function(wrap){
+    if(!wrap||wrap.dataset.dragV41==='1')return;wrap.dataset.dragV41='1';
+    let active=null;
+    wrap.addEventListener('pointerdown',e=>{
+      if(e.target.closest('.contract-image-controls,.contract-image-resize-handle'))return;
+      const page=wrap.closest('.contract-editor-page');if(!page)return;
+      e.preventDefault();e.stopPropagation();
+      const r=wrap.getBoundingClientRect();
+      active={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};
+      window.selectContractInlineImage?.(wrap);
+      try{wrap.setPointerCapture(e.pointerId);}catch(_){}
+    });
+    wrap.addEventListener('pointermove',e=>{
+      if(!active||active.id!==e.pointerId)return;
+      active.x=e.clientX;active.y=e.clientY;
+      const page=wrap.closest('.contract-editor-page');if(!page)return;
+      const pr=page.getBoundingClientRect();
+      wrap.style.left=Math.max(0,Math.min(e.clientX-pr.left-active.dx,page.clientWidth-wrap.offsetWidth))+'px';
+      wrap.style.top=Math.max(0,Math.min(e.clientY-pr.top-active.dy,page.clientHeight-wrap.offsetHeight))+'px';
+    });
+    const finish=e=>{
+      if(!active||(e&&e.pointerId!==active.id))return;
+      const point=active;active=null;
+      const target=window.contractEditorPages?.().find(page=>{const r=page.getBoundingClientRect();return point.x>=r.left&&point.x<=r.right&&point.y>=r.top&&point.y<=r.bottom;});
+      if(target){
+        if(wrap.parentElement!==target)target.appendChild(wrap);
+        const r=target.getBoundingClientRect();
+        wrap.style.left=Math.max(0,Math.min(point.x-r.left-point.dx,target.clientWidth-wrap.offsetWidth))+'px';
+        wrap.style.top=Math.max(0,Math.min(point.y-r.top-point.dy,target.clientHeight-wrap.offsetHeight))+'px';
+      }
+      window.syncContractImagePosition?.(wrap);
+    };
+    wrap.addEventListener('pointerup',finish);
+    wrap.addEventListener('pointercancel',finish);
+    wrap.addEventListener('click',()=>window.selectContractInlineImage?.(wrap));
+  };
+  window.makeContractImageResizable=function(wrap){
+    if(!wrap||wrap.dataset.resizeV41==='1')return;wrap.dataset.resizeV41='1';
+    wrap.querySelectorAll('.contract-image-resize-handle').forEach(handle=>{
+      handle.addEventListener('pointerdown',e=>{
+        e.preventDefault();e.stopPropagation();
+        const page=wrap.closest('.contract-editor-page');if(!page)return;
+        window.selectContractInlineImage?.(wrap);
+        const dir=handle.dataset.resize||'se';
+        const start={x:e.clientX,y:e.clientY,left:parseFloat(wrap.style.left)||0,top:parseFloat(wrap.style.top)||0,width:wrap.offsetWidth,height:wrap.offsetHeight};
+        const ratio=start.height/Math.max(1,start.width);
+        try{handle.setPointerCapture(e.pointerId);}catch(_){}
+        const move=ev=>{
+          if(ev.pointerId!==e.pointerId)return;
+          const dx=ev.clientX-start.x,dy=ev.clientY-start.y;
+          let width=start.width;
+          if(dir.includes('e'))width=start.width+dx;
+          if(dir.includes('w'))width=start.width-dx;
+          if(dir.includes('s'))width=Math.max(40,start.width+dy/Math.max(.01,ratio));
+          if(dir.includes('n'))width=Math.max(40,start.width-dy/Math.max(.01,ratio));
+          width=Math.max(40,Math.min(width,page.clientWidth-start.left));
+          let left=start.left,top=start.top;
+          if(dir.includes('w'))left=Math.max(0,start.left+(start.width-width));
+          if(dir.includes('n'))top=Math.max(0,start.top+(start.height-width*ratio));
+          wrap.style.left=left+'px';wrap.style.top=top+'px';wrap.style.width=width+'px';
+        };
+        const finish=ev=>{
+          if(ev.pointerId!==e.pointerId)return;
+          handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',finish);handle.removeEventListener('pointercancel',finish);
+          window.syncContractImagePosition?.(wrap);
+        };
+        handle.addEventListener('pointermove',move);
+        handle.addEventListener('pointerup',finish);
+        handle.addEventListener('pointercancel',finish);
+      });
+    });
+  };
+  window.wireContractInlineImages=function(){
+    document.querySelectorAll('#contractAgreementEditor .contract-inline-image-wrap').forEach(w=>{
+      window.makeContractImageDraggable(w);window.makeContractImageResizable(w);
+    });
+  };
+  window.flowContractEditorOverflow=function(){
+    const editor=$('contractAgreementEditor');if(!editor)return;
+    let pages=window.contractEditorPages?.()||[];if(!pages.length)return;
+    const flowNodes=page=>[...page.children].filter(n=>!n.classList.contains('contract-editor-page-header')&&!n.classList.contains('contract-inline-image-wrap')&&!n.classList.contains('contract-editor-page-break-label'));
+    const limit=page=>{const r=page.getBoundingClientRect(),cs=getComputedStyle(page);return r.bottom-(parseFloat(cs.paddingBottom)||0)-2;};
+    const overflow=page=>flowNodes(page).some(n=>n.getBoundingClientRect().bottom>limit(page));
+    const getNext=(page,index)=>{
+      let next=pages[index+1];
+      if(!next){next=document.createElement('div');next.className='contract-editor-page';next.contentEditable='true';next.dataset.contractEditorPage='1';editor.appendChild(next);pages=window.contractEditorPages();}
+      return next;
+    };
+    const splitList=(list,next)=>{
+      const tag=list.tagName.toLowerCase();
+      let target=next.firstElementChild;
+      if(!target||target.tagName!==list.tagName){target=document.createElement(tag);next.insertBefore(target,next.firstChild);}
+      let guard=0;
+      while(list.children.length>1&&list.getBoundingClientRect().bottom>limit(list.closest('.contract-editor-page'))&&guard++<100){
+        target.insertBefore(list.lastElementChild,target.firstChild);
+      }
+      if(!list.children.length)list.remove();
+    };
+    const splitWrapper=(node,next)=>{
+      if(!node||!['DIV','SECTION','ARTICLE'].includes(node.tagName)||node.children.length<2)return false;
+      const clone=node.cloneNode(false);clone.removeAttribute('id');
+      let guard=0;
+      while(node.children.length>1&&node.getBoundingClientRect().bottom>limit(node.closest('.contract-editor-page'))&&guard++<100){clone.insertBefore(node.lastElementChild,clone.firstChild);}
+      if(clone.children.length)next.insertBefore(clone,next.firstChild);
+      if(!node.children.length)node.remove();
+      return clone.children.length>0;
+    };
+    // First let earlier pages reclaim the next page's leading content whenever it fits.
+    for(let i=0;i<pages.length-1;i++){
+      const page=pages[i],next=pages[i+1];
+      let guard=0;
+      while(guard++<100){
+        const candidates=flowNodes(next);if(!candidates.length)break;
+        const first=candidates[0];
+        const before=first.getBoundingClientRect().height;
+        page.appendChild(first);
+        if(overflow(page)){next.insertBefore(first,flowNodes(next)[0]||null);break;}
+        if(before<=0)break;
+      }
+    }
+    // Then move only overflowing content forward; split lists and common wrapper blocks item by item.
+    for(let i=0;i<pages.length;i++){
+      const page=pages[i];let guard=0;
+      while(overflow(page)&&guard++<200){
+        const nodes=flowNodes(page);if(!nodes.length)break;
+        const candidate=nodes[nodes.length-1];
+        const cs=getComputedStyle(page);
+        const usableHeight=page.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0)-2;
+        if(nodes.length===1 && candidate.getBoundingClientRect().height>usableHeight)break;
+        const next=getNext(page,i);
+        if(/^(UL|OL)$/.test(candidate.tagName)&&candidate.children.length>1){splitList(candidate,next);continue;}
+        if(splitWrapper(candidate,next))continue;
+        next.insertBefore(candidate,next.firstChild);
+      }
+      pages=window.contractEditorPages();
+    }
+    pages.forEach((page,i)=>{
+      page.dataset.pageNumber=String(i+1);
+      page.querySelectorAll('.contract-inline-image-wrap').forEach(img=>window.syncContractImagePosition?.(img));
+    });
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindLiveStudentInfo,{once:true});else bindLiveStudentInfo();
+})();
+</script>
 
 </body>
 </html>
