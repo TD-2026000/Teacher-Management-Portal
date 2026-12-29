@@ -5241,6 +5241,73 @@ body.portal-dark.student-portal-mode .student-portal-sidebar,body.portal-dark.st
 @media(max-width:900px){.sa-student-list{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important}}
 @media(max-width:560px){.sa-student-list{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.sa-student-list>.sa-student{min-height:135px!important}}
 </style>
+
+<style id="contract-fixed-page-zoom-layout-v42">
+/* Browser zoom changes the available viewport, not the document's page geometry. */
+#contractAgreementEditor.contract-paged-editor{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,680px)!important;
+  grid-auto-flow:row!important;
+  align-items:start!important;
+  justify-content:center!important;
+  justify-items:center!important;
+  gap:22px!important;
+  max-height:820px!important;
+  overflow:auto!important;
+  padding:22px 16px!important;
+  box-sizing:border-box!important;
+}
+#contractAgreementEditor .contract-editor-page{
+  display:block!important;
+  position:relative!important;
+  flex:none!important;
+  width:680px!important;
+  min-width:680px!important;
+  max-width:680px!important;
+  height:1120px!important;
+  min-height:1120px!important;
+  max-height:1120px!important;
+  aspect-ratio:auto!important;
+  box-sizing:border-box!important;
+  padding:88px 48px 78px!important;
+  font-family:Arial,Helvetica,sans-serif!important;
+  font-size:12pt!important;
+  line-height:1.45!important;
+  overflow:hidden!important;
+}
+#contractAgreementEditor .contract-editor-page:first-child{
+  padding-top:238px!important;
+}
+#contractAgreementEditor .contract-editor-page .contract-signature-block{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  grid-auto-flow:column!important;
+  column-gap:60px!important;
+  row-gap:0!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+}
+#contractAgreementEditor .contract-editor-page .contract-signature-column{
+  display:block!important;
+  min-width:0!important;
+  width:auto!important;
+  text-align:center!important;
+  box-sizing:border-box!important;
+}
+#contractAgreementEditor .contract-editor-page .contract-signature-line,
+#contractAgreementEditor .contract-editor-page .contract-signature-name,
+#contractAgreementEditor .contract-editor-page .contract-signature-label{
+  display:block!important;
+  width:auto!important;
+  text-align:center!important;
+  box-sizing:border-box!important;
+}
+/* Do not shrink pages or change type size at browser zoom/media breakpoints. */
+@media(max-width:760px){
+  #contractAgreementEditor.contract-paged-editor{grid-template-columns:680px!important;justify-content:start!important;}
+  #contractAgreementEditor .contract-editor-page{font-size:12pt!important;}
+}
+</style>
 </head>
 
 <body>
@@ -20420,9 +20487,10 @@ function ensureContractEditorPages(){
  editor.addEventListener('mousedown',e=>{const p=e.target.closest('.contract-editor-page');if(p)editor.dataset.activePage=String(contractEditorPages().indexOf(p));});
  editor.addEventListener('input',()=>{window.clearTimeout(editor._contractPageFlowTimer);editor._contractPageFlowTimer=window.setTimeout(()=>flowContractEditorOverflow(),180);});
  editor.addEventListener('paste',()=>{window.setTimeout(flowContractEditorOverflow,250);});
+ /* Browser zoom and viewport resizing must never repaginate the document.
+    Page dimensions are fixed; pagination runs only after actual content edits. */
  if(!editor.dataset.resizeFlowBound){
    editor.dataset.resizeFlowBound='1';
-   window.addEventListener('resize',()=>{window.clearTimeout(editor._contractResizeFlowTimer);editor._contractResizeFlowTimer=window.setTimeout(flowContractEditorOverflow,220);});
  }
 }
 function addContractEditorPage(){
