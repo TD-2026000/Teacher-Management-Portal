@@ -6498,12 +6498,20 @@ onclick="if(event.target===this) closeAddStudent()"
           <div><label>Payment Date</label><input id="paymentReceiptDate" type="date" oninput="updatePaymentReceiptPreview()" onchange="updatePaymentReceiptPreview()"></div>
           <input type="hidden" id="paymentReceiptPackage">
           <div><label>Number of Classes</label><input id="paymentReceiptClasses" type="number" min="1" step="1" inputmode="numeric" placeholder="Type number of classes" oninput="updatePaymentReceiptClasses();updatePaymentReceiptPreview()"></div>
+          <div><label>Free Classes</label><input id="paymentReceiptFreeClasses" type="number" min="0" step="1" inputmode="numeric" value="0" placeholder="0" oninput="updatePaymentReceiptPreview()"></div>
           <div><label>Student Currency</label><select id="paymentReceiptStudentCurrency" onchange="handlePaymentCurrencyChange();updatePaymentReceiptPreview()">
             <option value="">Select Student Currency</option>
             <option value="PHP">PHP — Philippine Peso</option><option value="VND">VND — Vietnamese Dong</option><option value="RMB">RMB — Chinese Yuan</option><option value="THB">THB — Thai Baht</option><option value="USD">USD — US Dollar</option><option value="EUR">EUR — Euro</option><option value="SGD">SGD — Singapore Dollar</option><option value="MYR">MYR — Malaysian Ringgit</option><option value="JPY">JPY — Japanese Yen</option><option value="KRW">KRW — South Korean Won</option><option value="Other">Other</option>
           </select></div>
           <div>
-            <label>Amount Paid by Student</label>
+            <label>Price per Class</label>
+            <div class="payment-amount-input-wrap">
+              <span id="paymentReceiptPriceCurrencyPrefix" class="payment-amount-currency-prefix"></span>
+              <input id="paymentReceiptPricePerClass" type="number" min="0" step="0.01" placeholder="Select Student Currency first" oninput="updatePaymentReceiptPreview()" onclick="guardPaymentPriceInput(event)" disabled>
+            </div>
+          </div>
+          <div>
+            <label>Total Amount Paid by Student</label>
             <div class="payment-amount-input-wrap">
               <span id="paymentReceiptAmountCurrencyPrefix" class="payment-amount-currency-prefix"></span>
               <input id="paymentReceiptAmount" type="number" min="0" step="0.01" placeholder="Select Student Currency first" oninput="updatePaymentReceiptPreview()" onclick="guardPaymentAmountInput(event)" disabled>
@@ -21592,6 +21600,8 @@ function getPaymentReceiptData(){
     studentIdNo:student?.id||'',
     packageName:paymentReceiptValue('paymentReceiptPackage').trim(),
     classes:paymentReceiptValue('paymentReceiptPackage').trim(),
+    freeClasses:Math.max(0,parseInt(paymentReceiptValue('paymentReceiptFreeClasses'),10)||0),
+    pricePerClass:paymentReceiptValue('paymentReceiptPricePerClass'),
     amount:paymentReceiptValue('paymentReceiptAmount'),
     currency:paymentReceiptValue('paymentReceiptStudentCurrency'),
     method:paymentReceiptValue('paymentReceiptMethod'),
@@ -21772,7 +21782,20 @@ function guardPaymentAmountInput(event){
 function updatePaymentAmountCurrencyPrefix(){
   const currency=paymentReceiptValue('paymentReceiptStudentCurrency');
   const prefix=document.getElementById('paymentReceiptAmountCurrencyPrefix');
+  const pricePrefix=document.getElementById('paymentReceiptPriceCurrencyPrefix');
   if(prefix) prefix.textContent=currency ? currency : '';
+  if(pricePrefix) pricePrefix.textContent=currency ? currency : '';
+  const price=document.getElementById('paymentReceiptPricePerClass');
+  if(price){price.disabled=!currency;price.placeholder=currency?'0.00':'Select Student Currency first';}
+}
+function guardPaymentPriceInput(event){
+  const currency=paymentReceiptValue('paymentReceiptStudentCurrency');
+  if(currency)return;
+  event.preventDefault();
+  const field=document.getElementById('paymentReceiptStudentCurrency');
+  if(field){field.classList.add('payment-currency-required');field.focus();}
+  let note=document.getElementById('paymentCurrencyRequiredNote');
+  if(!note){note=document.createElement('div');note.id='paymentCurrencyRequiredNote';note.className='payment-currency-note';note.textContent='Please select Student Currency first.';document.getElementById('paymentReceiptPricePerClass')?.parentElement.appendChild(note);}
 }
 function handlePaymentCurrencyChange(){
   const currency=paymentReceiptValue('paymentReceiptStudentCurrency');
@@ -21786,14 +21809,17 @@ function handlePaymentCurrencyChange(){
   const currencyField=document.getElementById('paymentReceiptStudentCurrency');
   if(currencyField)currencyField.classList.remove('payment-currency-required');
   if(note)note.remove();
+  const price=document.getElementById('paymentReceiptPricePerClass');
+  if(price){price.disabled=!currency;price.placeholder=currency?'0.00':'Select Student Currency first';if(!currency)price.value='';}
   if(!currency) amount.value='';
-  markPaymentReceiptDirty();
+  markPaymentReceiptDirty();updatePaymentReceiptPreview();
 }
 function clearPaymentReceipt(){
-  ['paymentReceiptStudentId','paymentReceiptNo','paymentReceiptPackage','paymentReceiptClasses','paymentReceiptAmount','paymentReceiptReference','paymentReceiptNotes','paymentReceiptOtherMethod','paymentReceiptRemaining'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  ['paymentReceiptStudentId','paymentReceiptNo','paymentReceiptPackage','paymentReceiptClasses','paymentReceiptPricePerClass','paymentReceiptAmount','paymentReceiptReference','paymentReceiptNotes','paymentReceiptOtherMethod','paymentReceiptRemaining'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});const freeClasses=document.getElementById('paymentReceiptFreeClasses');if(freeClasses)freeClasses.value='0';
   const d=document.getElementById('paymentReceiptDate');if(d)d.value='';
   const c=document.getElementById('paymentReceiptStudentCurrency');if(c)c.value='';
   const amt=document.getElementById('paymentReceiptAmount');if(amt){amt.value='';amt.disabled=true;amt.placeholder='Select Student Currency first';amt.classList.remove('payment-currency-required');}
+  const price=document.getElementById('paymentReceiptPricePerClass');if(price){price.value='';price.disabled=true;price.placeholder='Select Student Currency first';}
   const currencyField=document.getElementById('paymentReceiptStudentCurrency');if(currencyField)currencyField.classList.remove('payment-currency-required');
   updatePaymentAmountCurrencyPrefix();
   const currencyNote=document.getElementById('paymentCurrencyRequiredNote');if(currencyNote)currencyNote.remove();
@@ -21863,6 +21889,11 @@ function escapeHtml(v){return String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;',
 function drawPaymentReceiptCanvas(){
   updatePaymentAmountCurrencyPrefix();
   const canvas=document.getElementById('paymentReceiptCanvas');if(!canvas)return;
+  const previewRows=10+(paymentReceiptValue('paymentReceiptStatus')==='Partial Payment'?1:0);
+  const noteText=paymentReceiptValue('paymentReceiptNotes')||'Thank you for your payment.';
+  const estimatedNoteLines=Math.max(1,Math.ceil(noteText.length/68));
+  const requiredHeight=Math.max(1200,420+previewRows*64+estimatedNoteLines*30+180);
+  if(canvas.height!==requiredHeight)canvas.height=requiredHeight;
   const ctx=canvas.getContext('2d');const W=canvas.width,H=canvas.height;
   const root=getComputedStyle(document.documentElement);
   const accent=root.getPropertyValue('--global-accent').trim()||'#00bcbc';
@@ -21892,17 +21923,19 @@ function drawPaymentReceiptCanvas(){
     ['Payment Date',d.date||''],
     ['Student Name',d.studentName||''],
     ['Student ID',d.studentIdNo||''],
-    ['Classes',d.packageName||d.classes?String(d.packageName||d.classes):''],
-    ['Amount Paid',amountText],
+    ['Purchased Classes',d.packageName||d.classes?String(d.packageName||d.classes):''],
+    ['Free Classes',String(d.freeClasses??0)],
+    ['Price per Class',d.pricePerClass!==''&&d.pricePerClass!==null&&d.pricePerClass!==undefined?`${d.currency||'PHP'} ${Number(d.pricePerClass||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`:''],
+    ['Total Amount Paid',amountText],
     ['Payment Method',d.method==='Other'?(d.otherMethod||''):d.method||''],
     ['Payment Status',d.status||''],
     ['Reference No.',d.reference||'—'],
     ...(d.status==='Partial Payment' ? [['Remaining Balance', d.remainingPayment!=='' ? `${d.currency||'PHP'} ${Number(d.remainingPayment||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}` : '']] : [])
   ];
-  rows.forEach((r,i)=>{ctx.fillStyle='#6b7280';ctx.font='600 20px Arial';ctx.fillText(r[0],85,y);ctx.fillStyle='#111827';ctx.font='22px Arial';ctx.fillText(String(r[1]),360,y);y+=72;});
+  rows.forEach((r,i)=>{ctx.fillStyle='#6b7280';ctx.font='600 20px Arial';ctx.fillText(r[0],85,y);ctx.fillStyle='#111827';ctx.font='22px Arial';ctx.fillText(String(r[1]),360,y);y+=64;});
   y+=20;ctx.fillStyle=dark;ctx.font='700 22px Arial';ctx.fillText('Notes',85,y);y+=45;ctx.fillStyle='#374151';ctx.font='20px Arial';
   const notes=d.notes||'Thank you for your payment.'; const words=String(notes).split(/\s+/);let line='';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>W-170){ctx.fillText(line,85,y);y+=32;line=word;}else line=test;}if(line)ctx.fillText(line,85,y);
-  ctx.fillStyle='#6b7280';ctx.font='18px Arial';ctx.fillText('This receipt confirms the payment recorded by the teacher.',85,H-95);
+  ctx.fillStyle='#6b7280';ctx.font='18px Arial';ctx.fillText('This receipt confirms the payment recorded by the teacher.',85,Math.max(y+45,H-55));
 }
 </script>
 
@@ -23710,18 +23743,26 @@ body.portal-dark #dashboardWallpaperGroup .tdb-label,body.portal-dark #dashboard
  renderInvoiceMaker();};
  function populateInvoiceStudentOptions(){const sel=$('imStudentSelect');if(!sel||typeof getStudents!=='function')return;const keep=sel.value;sel.innerHTML='<option value="">Choose a student...</option>'+getStudents().map(st=>`<option value="${String(st.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}">${String(st.name||st.nickname||'Unnamed Student').replace(/&/g,'&amp;').replace(/</g,'&lt;')} · ${String(st.id||'')}</option>`).join('');if(keep)sel.value=keep;}
  window.loadInvoiceQr=function(event){const file=event.target.files&&event.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{invoiceQrImage=img;renderInvoiceMaker();};img.src=reader.result;};reader.readAsDataURL(file);};
- window.renderInvoiceMaker=function(){const canvas=$('invoiceMakerCanvas');if(!canvas)return;const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(0,0,w,h);
- c.fillStyle='#00cfd0';c.fillRect(0,0,w,105);c.fillStyle='#fff';c.font='bold 42px Arial';c.fillText('TEACHER DANYEAL',55,68);c.font='bold 28px Arial';c.fillText('INVOICE',w-280,68);
- c.strokeStyle='#00cfd0';c.lineWidth=4;c.beginPath();c.moveTo(1030,135);c.lineTo(1030,830);c.stroke();c.fillStyle='#111827';c.font='bold 30px Arial';c.fillText('BILL TO',60,165);
- const rows=[['Student',invoiceVal('imStudent')],['Parent / Guardian',invoiceVal('imParent')],['Parent Email',invoiceVal('imEmail')],['Country',invoiceVal('imCountry')],['Invoice No.',invoiceVal('imNumber')],['Invoice Date',invoiceVal('imDate')],['Class / Package',invoiceVal('imPackage')],['Free / Bonus Lessons',`${Math.max(0,Number($('imBonus')?.value||0))} (FREE)`],['Payment Method',invoiceVal('imMethod')]];let y=215;
- rows.forEach(([k,v])=>{c.fillStyle='#64748b';c.font='bold 19px Arial';c.fillText(k.toUpperCase(),60,y);c.fillStyle='#111827';c.font='22px Arial';wrapInvoiceText(c,String(v),330,y,650,27,2);y+=56;});
- c.fillStyle='#64748b';c.font='bold 19px Arial';c.fillText('DESCRIPTION',60,y);c.fillStyle='#111827';c.font='21px Arial';const descBottom=wrapInvoiceText(c,invoiceVal('imDescription'),330,y,640,27,5);y=Math.max(y+58,descBottom+15);
- c.fillStyle='#e8fbfb';c.fillRect(55,755,920,80);c.fillStyle='#075b62';c.font='bold 23px Arial';c.fillText('TOTAL AMOUNT DUE',80,788);c.font='bold 38px Arial';c.fillText(invoiceVal('imCurrency')+' '+(invoiceVal('imAmount')==='—'?'0.00':Number(invoiceVal('imAmount')).toLocaleString()),80,825);
- c.fillStyle='#111827';c.font='bold 30px Arial';c.fillText('PAYMENT QR CODE',1080,165);c.fillStyle='#64748b';c.font='21px Arial';c.fillText('Scan to send your payment',1080,205);c.fillStyle='#f8fafc';c.fillRect(1130,245,370,370);c.strokeStyle='#cbd5e1';c.lineWidth=3;c.strokeRect(1130,245,370,370);
- if(invoiceQrImage){const scale=Math.min(340/invoiceQrImage.width,340/invoiceQrImage.height),qw=invoiceQrImage.width*scale,qh=invoiceQrImage.height*scale;c.drawImage(invoiceQrImage,1145+(340-qw)/2,260+(340-qh)/2,qw,qh);}else{c.fillStyle='#64748b';c.font='bold 23px Arial';c.textAlign='center';c.fillText('UPLOAD YOUR QR CODE',1315,440);c.textAlign='left';}
- c.fillStyle='#111827';c.font='bold 22px Arial';c.fillText('PAYMENT INSTRUCTIONS',1080,665);c.font='18px Arial';wrapInvoiceBullets(c,invoiceVal('imInstructions'),1080,700,450,29,7);c.fillStyle='#64748b';c.font='17px Arial';c.fillText('Thank you for learning with Teacher Danyeal!',60,880);};
+ window.renderInvoiceMaker=function(){
+  const canvas=$('invoiceMakerCanvas');if(!canvas)return;
+  const desc=invoiceVal('imDescription'),instructions=invoiceVal('imInstructions');
+  const estimateLines=Math.max(1,Math.ceil(String(desc).length/65));
+  const instructionLines=Math.max(1,Math.ceil(String(instructions).length/48));
+  const neededHeight=Math.max(900,980+Math.max(0,estimateLines-5)*30+Math.max(0,instructionLines-7)*25);
+  if(canvas.height!==neededHeight)canvas.height=neededHeight;
+  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  c.fillStyle='#00cfd0';c.fillRect(0,0,w,105);c.fillStyle='#fff';c.font='bold 42px Arial';c.fillText('TEACHER DANYEAL',55,68);c.font='bold 28px Arial';c.fillText('INVOICE',w-280,68);
+  c.strokeStyle='#00cfd0';c.lineWidth=4;c.beginPath();c.moveTo(1030,135);c.lineTo(1030,h-75);c.stroke();c.fillStyle='#111827';c.font='bold 30px Arial';c.fillText('BILL TO',60,165);
+  const rows=[['Student',invoiceVal('imStudent')],['Parent / Guardian',invoiceVal('imParent')],['Parent Email',invoiceVal('imEmail')],['Country',invoiceVal('imCountry')],['Invoice No.',invoiceVal('imNumber')],['Invoice Date',invoiceVal('imDate')],['Class / Package',invoiceVal('imPackage')],['Free / Bonus Lessons',`${Math.max(0,Number($('imBonus')?.value||0))} (FREE)`],['Payment Method',invoiceVal('imMethod')]];let y=215;
+  rows.forEach(([k,v])=>{c.fillStyle='#64748b';c.font='bold 19px Arial';c.fillText(k.toUpperCase(),60,y);c.fillStyle='#111827';c.font='22px Arial';wrapInvoiceText(c,String(v),330,y,650,27,100);y+=56;});
+  c.fillStyle='#64748b';c.font='bold 19px Arial';c.fillText('DESCRIPTION',60,y);c.fillStyle='#111827';c.font='21px Arial';const descBottom=wrapInvoiceText(c,desc,330,y,640,27,100);y=Math.max(y+58,descBottom+22);
+  const totalTop=Math.max(y+25,780);c.fillStyle='#e8fbfb';c.fillRect(55,totalTop,920,92);c.fillStyle='#075b62';c.font='bold 23px Arial';c.fillText('TOTAL AMOUNT DUE',80,totalTop+34);c.font='bold 38px Arial';c.fillText(invoiceVal('imCurrency')+' '+(invoiceVal('imAmount')==='—'?'0.00':Number(invoiceVal('imAmount')).toLocaleString()),80,totalTop+76);
+  c.fillStyle='#111827';c.font='bold 30px Arial';c.fillText('PAYMENT QR CODE',1080,165);c.fillStyle='#64748b';c.font='21px Arial';c.fillText('Scan to send your payment',1080,205);c.fillStyle='#f8fafc';c.fillRect(1130,245,370,370);c.strokeStyle='#cbd5e1';c.lineWidth=3;c.strokeRect(1130,245,370,370);
+  if(invoiceQrImage){const scale=Math.min(340/invoiceQrImage.width,340/invoiceQrImage.height),qw=invoiceQrImage.width*scale,qh=invoiceQrImage.height*scale;c.drawImage(invoiceQrImage,1145+(340-qw)/2,260+(340-qh)/2,qw,qh);}else{c.fillStyle='#64748b';c.font='bold 23px Arial';c.textAlign='center';c.fillText('UPLOAD YOUR QR CODE',1315,440);c.textAlign='left';}
+  c.fillStyle='#111827';c.font='bold 22px Arial';c.fillText('PAYMENT INSTRUCTIONS',1080,665);c.font='18px Arial';const instructionBottom=wrapInvoiceBullets(c,instructions,1080,700,450,29,200);c.fillStyle='#64748b';c.font='17px Arial';c.fillText('Thank you for learning with Teacher Danyeal!',60,Math.max(totalTop+135,instructionBottom+45));
+ };
  function wrapInvoiceText(c,text,x,y,maxWidth,lineHeight,maxLines){let lines=0;const paragraphs=String(text??'').replace(/\r/g,'').split('\n');for(const raw of paragraphs){const paragraph=raw.trim();if(!paragraph){y+=lineHeight;continue;}const words=paragraph.split(/\s+/);let line='';for(const word of words){const test=line?line+' '+word:word;if(c.measureText(test).width>maxWidth&&line){if(lines>=maxLines)return y;c.fillText(line,x,y);y+=lineHeight;lines++;line=word;}else{line=test;}}if(line){if(lines>=maxLines)return y;c.fillText(line,x,y);y+=lineHeight;lines++;}}return y;}
- function wrapInvoiceBullets(c,text,x,y,maxWidth,lineHeight,maxLines){const entries=String(text??'').replace(/\r/g,'').split('\n').map(v=>v.trim()).filter(Boolean);let used=0;for(let i=0;i<entries.length&&used<maxLines;i++){let item=entries[i].replace(/^[-*•]\s*/, '');const numbered=item.match(/^\d+[.)]\s*(.*)$/);if(numbered)item=numbered[1];const prefix=numbered?`${i+1}.`:'•';const words=item.split(/\s+/);let line='',first=true;for(const word of words){const test=line?line+' '+word:word;if(c.measureText(test).width>(first?maxWidth-35:maxWidth-35)&&line){c.fillText(first?prefix:'',x,y);c.fillText(line,x+35,y);y+=lineHeight;used++;first=false;line=word;if(used>=maxLines)return;}else line=test;}if(line&&used<maxLines){c.fillText(first?prefix:'',x,y);c.fillText(line,x+35,y);y+=lineHeight;used++;}}return y;}
+ function wrapInvoiceBullets(c,text,x,y,maxWidth,lineHeight,maxLines){const entries=String(text??'').replace(/\r/g,'').split('\n').map(v=>v.trim()).filter(Boolean);let used=0;for(let i=0;i<entries.length&&used<maxLines;i++){let item=entries[i].replace(/^[-*•]\s*/, '');const numbered=item.match(/^\d+[.)]\s*(.*)$/);if(numbered)item=numbered[1];const prefix=numbered?`${i+1}.`:'•';const words=item.split(/\s+/);let line='',first=true;for(const word of words){const test=line?line+' '+word:word;if(c.measureText(test).width>maxWidth-35&&line){c.fillText(first?prefix:'',x,y);c.fillText(line,x+35,y);y+=lineHeight;used++;first=false;line=word;if(used>=maxLines)return y;}else line=test;}if(line&&used<maxLines){c.fillText(first?prefix:'',x,y);c.fillText(line,x+35,y);y+=lineHeight;used++;}}return y;}
  window.downloadInvoiceMaker=function(){renderInvoiceMaker();const a=document.createElement('a');a.download=(($('imNumber').value||'Teacher-Danyeal-Invoice').replace(/[^a-z0-9_-]/gi,'_'))+'.png';a.href=$('invoiceMakerCanvas').toDataURL('image/png');a.click();};
  window.clearInvoiceMaker=function(){['imStudentSelect','imStudent','imParent','imEmail','imCountry','imPackage','imBonus','imDescription','imAmount','imMethod','imQrUpload'].forEach(id=>{const e=$(id);if(e)e.value=id==='imBonus'?'0':'';});$('imDate').value=new Date().toISOString().slice(0,10);$('imCurrency').value='PHP';$('imInstructions').value='1. Scan the QR code using your banking or payment app.\n2. Enter the exact amount shown on this invoice.\n3. Complete the transfer and keep your transaction confirmation.\n4. Send the payment screenshot and reference number to the teacher for verification.\nPlease check the currency and recipient details before confirming.';invoiceQrImage=null;$('imNumber').value='INV-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-001';renderInvoiceMaker();};
  document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#invoiceMakerInline')&&e.target.id!=='imQrUpload')renderInvoiceMaker();});document.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.closest('#invoiceMakerInline')&&e.target.id!=='imQrUpload'&&e.target.id!=='imStudentSelect')renderInvoiceMaker();});
